@@ -85,6 +85,31 @@ final class NotchWindowController {
         }
     }
 
+    /// "Outlook calendar ▸": connect, or show the account with Refresh and Disconnect. Hidden in builds without a client ID.
+    private static func outlookMenuItem(model: AppModel) -> NSMenuItem? {
+        guard model.outlook.isAvailable else { return nil }
+        let item = NSMenuItem(title: "Outlook calendar", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        switch model.outlook.state {
+        case .notConnected:
+            sub.addItem(ClosureMenuItem("Connect Outlook…") { [weak model] in model?.connectOutlook() })
+        case .connected(let account):
+            let who = NSMenuItem(title: "Connected as \(account)", action: nil, keyEquivalent: "")
+            who.isEnabled = false
+            sub.addItem(who)
+            sub.addItem(ClosureMenuItem("Refresh now") { [weak model] in model?.refreshOutlookNow() })
+            sub.addItem(ClosureMenuItem("Disconnect") { [weak model] in model?.disconnectOutlook() })
+        case .needsSignIn(let account):
+            let who = NSMenuItem(title: "\(account): sign-in expired", action: nil, keyEquivalent: "")
+            who.isEnabled = false
+            sub.addItem(who)
+            sub.addItem(ClosureMenuItem("Sign in again…") { [weak model] in model?.connectOutlook() })
+            sub.addItem(ClosureMenuItem("Disconnect") { [weak model] in model?.disconnectOutlook() })
+        }
+        item.submenu = sub
+        return item
+    }
+
     /// "Show on ▸": one item per screen, the one in use ticked. Only with more than one screen.
     private static func displayMenuItem(model: AppModel) -> NSMenuItem? {
         let screens = screenInfos()
@@ -161,7 +186,7 @@ final class NotchWindowController {
             }
             host.extraItems = { [weak model] in
                 guard let model else { return [] }
-                return [Self.displayMenuItem(model: model)].compactMap { $0 }
+                return [Self.displayMenuItem(model: model), Self.outlookMenuItem(model: model)].compactMap { $0 }
             }
             host.widgetSection = { [weak model] point in
                 guard let model, let kind = model.widgetKind(atPanelPoint: point) else { return nil }

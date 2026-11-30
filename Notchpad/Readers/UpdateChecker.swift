@@ -1,7 +1,7 @@
 import AppKit
 import NotchpadCore
 
-/// Asks GitHub for the latest Notchpad release. The only time Notchpad goes online.
+/// Asks GitHub for the latest Notchpad release. (The other network use is the optional Outlook calendar.)
 enum UpdateChecker {
     static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"

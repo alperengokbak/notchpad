@@ -278,6 +278,11 @@ final class AppModel: ObservableObject {
     var onShelfDragActive: ((Bool) -> Void)?
 
     let calendarReader = CalendarReader()
+    let outlook = OutlookCalendar()
+    /// Today's Outlook events from the last fetch (Microsoft Graph), merged into `events`.
+    private var outlookEvents: [EventSummary] = []
+    private var outlookFetchedAt: Date?
+    private var outlookFetching = false
     lazy var remindersReader = RemindersReader(store: calendarReader.store)
     let musicQueue = DispatchQueue(label: "notchpad.music")
     private let musicControllers: [MusicSource: MusicController] = Dictionary(uniqueKeysWithValues:
@@ -1293,8 +1298,52 @@ final class AppModel: ObservableObject {
     private func refreshEvents() {
         guard !Self.isDemo else { return }
         calendarAccess = calendarReader.access
-        events = DayEvents.upcoming(calendarReader.todaysEvents(now: Date()), now: Date(), calendar: .current)
+        let merged = Outlook.merge(local: calendarReader.todaysEvents(now: Date()), outlook: outlookEvents)
+        events = DayEvents.upcoming(merged, now: Date(), calendar: .current)
+        refreshOutlookIfStale()
     }
+
+    /// The Calendar widget's access state: an Outlook sign-in counts as access even without the Calendar app.
+    var effectiveCalendarAccess: CalendarAccess {
+        if case .connected = outlook.state { return .granted }
+        return calendarAccess
+    }
+
+    /// Fetches Outlook events at most every 5 minutes (only while the panel shows a calendar widget).
+    private func refreshOutlookIfStale(force: Bool = false) {
+        guard case .connected = outlook.state, !outlookFetching else { return }
+        if !force, let last = outlookFetchedAt, Date().timeIntervalSince(last) < 300 { return }
+        outlookFetching = true
+        Task {
+            let fetched = await outlook.todaysEvents(now: Date())
+            outlookFetching = false
+            outlookFetchedAt = Date()
+            if let fetched { outlookEvents = fetched }
+            if case .needsSignIn = outlook.state { outlookEvents = [] }
+            DebugTools.log("outlook: \(fetched.map { "\($0.count) events" } ?? "fetch failed")")
+            let merged = Outlook.merge(local: calendarReader.todaysEvents(now: Date()), outlook: outlookEvents)
+            events = DayEvents.upcoming(merged, now: Date(), calendar: .current)
+        }
+    }
+
+    func connectOutlook() {
+        outlook.connect { [weak self] problem in
+            guard let self else { return }
+            if let problem { return self.showToast(problem) }
+            self.showToast("Outlook connected")
+            self.refreshOutlookIfStale(force: true)
+        }
+    }
+
+    func disconnectOutlook() {
+        outlook.disconnect()
+        outlookEvents = []
+        outlookFetchedAt = nil
+        refreshEvents()
+        showToast("Outlook disconnected")
+    }
+
+    func refreshOutlookNow() { refreshOutlookIfStale(force: true) }
 
 }
 

@@ -137,7 +137,7 @@ extension AppModel {
         var inputs = WidgetInputs(music: music, musicAppName: musicSource.appName, artwork: artwork, now: clock,
                             reminders: reminders, remindersAccess: remindersAccess,
                             pendingReminderIDs: pendingReminderIDs,
-                            events: events, calendarAccess: calendarAccess,
+                            events: events, calendarAccess: effectiveCalendarAccess,
                             focus: focus, lastFocusMinutes: lastFocusMinutes, focusMinutes: focusMinutes,
                             tailscale: tailscale, tailscaleBusy: tailscaleBusy,
                             tailscaleMessage: tailscaleMessage, copiedDeviceID: copiedDeviceID,

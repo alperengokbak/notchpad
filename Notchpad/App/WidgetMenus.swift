@@ -218,6 +218,13 @@ extension AppModel {
             })
         }
         items.append(item("Open Calendar") { $0.openApp("com.apple.iCal") })
+        if !Self.isDemo, outlook.isAvailable {
+            switch outlook.state {
+            case .notConnected: items.append(item("Connect Outlook…") { $0.connectOutlook() })
+            case .needsSignIn: items.append(item("Sign in to Outlook again…") { $0.connectOutlook() })
+            case .connected: items.append(item("Refresh Outlook") { $0.refreshOutlookNow() })
+            }
+        }
         return items
     }
 
