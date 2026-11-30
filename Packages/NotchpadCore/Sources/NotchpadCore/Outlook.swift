@@ -1,6 +1,16 @@
 import CryptoKit
 import Foundation
 
+/// What the Outlook widget shows above its meetings.
+public enum OutlookStatus: Equatable, Sendable {
+    /// No calendar link and no Microsoft sign-in yet: the widget shows its setup.
+    case notSet
+    case loading
+    case ok(Date)
+    /// Shown in orange; meetings from the last good update stay on screen.
+    case failed(String)
+}
+
 /// Outlook calendar through Microsoft Graph: sign-in URLs, token replies and today's events.
 /// The network calls and the sign-in window live in the app; everything here is plain data in, data out.
 public enum Outlook {
@@ -127,7 +137,7 @@ public enum Outlook {
         c.queryItems = [
             URLQueryItem(name: "startDateTime", value: f.string(from: start)),
             URLQueryItem(name: "endDateTime", value: f.string(from: end)),
-            URLQueryItem(name: "$select", value: "id,subject,start,end,isAllDay,isCancelled,location,onlineMeeting,bodyPreview,webLink"),
+            URLQueryItem(name: "$select", value: "id,subject,start,end,isAllDay,isCancelled,location,onlineMeeting,bodyPreview,organizer"),
             URLQueryItem(name: "$orderby", value: "start/dateTime"),
             URLQueryItem(name: "$top", value: "50"),
         ]
@@ -149,22 +159,16 @@ public enum Outlook {
             let location = (v["location"] as? [String: Any])?["displayName"] as? String
             let join = ((v["onlineMeeting"] as? [String: Any])?["joinUrl"] as? String).flatMap(URL.init(string:))
             let title = (v["subject"] as? String).map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+            let organizer = (((v["organizer"] as? [String: Any])?["emailAddress"] as? [String: Any])?["name"] as? String)
+            let notes = (v["bodyPreview"] as? String).map(ICSCalendar.cleanNotes).flatMap { $0.isEmpty ? nil : $0 }
             return EventSummary(id: "outlook:" + id, title: title.isEmpty ? "(No title)" : title,
                                 start: start, end: end, isAllDay: v["isAllDay"] as? Bool ?? false,
                                 red: color.red, green: color.green, blue: color.blue,
                                 calendarID: calendarID, isEditable: false,
-                                meetingURL: join ?? MeetingLink.find(in: [location, v["bodyPreview"] as? String]))
+                                meetingURL: join ?? MeetingLink.find(in: [location, v["bodyPreview"] as? String]),
+                                location: location.flatMap { $0.isEmpty ? nil : $0 }, organizer: organizer, notes: notes)
         }
     }
-
-    /// Outlook events that aren't already in the Calendar app (same title, start and end), plus the local ones.
-    /// Someone who has the same account in both would otherwise see every meeting twice.
-    public static func merge(local: [EventSummary], outlook: [EventSummary]) -> [EventSummary] {
-        let seen = Set(local.map { Key(title: $0.title, start: $0.start, end: $0.end) })
-        return local + outlook.filter { !seen.contains(Key(title: $0.title, start: $0.start, end: $0.end)) }
-    }
-
-    private struct Key: Hashable { let title: String; let start: Date; let end: Date }
 
     /// `{"dateTime": "2026-11-30T09:00:00.0000000", "timeZone": "UTC"}` → Date.
     static func graphDate(_ any: Any?) -> Date? {

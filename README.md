@@ -20,7 +20,7 @@ Update later with `brew upgrade --cask notchpad`. The first time you open it, do
 
 Or download the zip:
 
-1. Download **Notchpad-1.7.0.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
+1. Download **Notchpad-1.8.0.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
 2. Double-click the zip, then drag **Notchpad.app** into your Applications folder.
 3. Open it. macOS says it can't check the app, because it isn't notarised by Apple. Go to **System Settings → Privacy & Security**, scroll down and click **"Open Anyway"**. You only do this once.
 
@@ -30,14 +30,14 @@ When you install a newer version, macOS may ask for the permissions again (Calen
 
 If you'd rather build it yourself, see [Build](#build).
 
+## What's new in 1.8
+
+- **Outlook widget.** A new widget for your Outlook meetings today, for when they live in Outlook and not in the Calendar app. Add it with "Edit widgets…" → "Add widget" → Outlook. In Outlook on the web, go to Settings → Calendar → Shared calendars, publish your calendar with "Can view all details" and copy the ICS link. Then click "Paste calendar link" in the widget. It shows what's next (green while a meeting is on), a camera button to join Teams or Zoom, and a click on a meeting shows its time, place, organiser and notes. It checks for changes every 5 minutes while the panel is open.
+- **Details for read-only events.** Clicking an event from a calendar you can't change (a subscription, for example) in Next now shows its place, organiser and notes too.
+
 ## What's new in 1.7
 
 - **Pin files on the shelf.** Hover a file and click the orange pin to keep it on the shelf. A pinned file stays after you drag it into an email or a website's upload box, so a CV or a form you send again and again is always one drag away. Pinned files come first and show a small pin; "Clear shelf" leaves them alone, and "Unpin all" is in the Shelf's right-click menu.
-
-## What's new in 1.6.1
-
-- **External monitors.** The settings menu has a new "Show on" list. "Screen with the mouse" makes Notchpad follow the pointer between the MacBook notch and your monitor, or you can keep it on one screen. The old "Show on the main display" switch only worked when the monitor was set as the main display in System Settings, so it often did nothing.
-- **New launch video** showing the volume bar, the right-click menus and a second tab of widgets.
 
 ## What's in the panel
 
@@ -45,7 +45,7 @@ If you'd rather build it yourself, see [Build](#build).
 - **Shelf:** drag files onto the notch and they wait there until you drag them out somewhere else. The shelf keeps a link to the original file (no copies) and is still there after a restart. When you drag a file towards the closed notch, the panel opens by itself. Hover a file and click the orange pin to keep it there even after you drag it out (handy for a CV), or the blue AirDrop icon to send it to your iPhone or another Mac, or pick "AirDrop all files" from the settings menu (the gear, or right-click). If the tab on screen has no Shelf when you drop a file, the panel switches to a tab that has one.
 - **Reminders:** every reminder from every list, overdue and soonest first and ones without a date at the end. Scroll the list to see them all. Tick the circle to complete one. To delete one without completing it, hover it and click the trash icon, then click Delete. Click the + to add a reminder, or click a reminder to change its title, due date, time or list, or to delete it. In the editor, Return saves and Esc cancels. Click the Reminders heading to jump to a tab with the full list, or to the Reminders app if you don't have one. The Reminders app doesn't need to be open.
 - **Next:** your next event today, from every calendar the Calendar app shows. At Medium size it lists your next three events today instead of one. Click the + to add an event, or click an event to change its title, time or calendar, or to delete it. To delete an event quickly, hover it and click the trash icon, then click Delete. For a repeating event, only that one occurrence changes. Events from calendars you can't change (subscriptions, birthdays) open read-only, with a button to open them in Calendar.
-- **Outlook calendar:** if your meetings live in Outlook (a work, school or personal Microsoft account) and not in the Calendar app, open the settings menu and choose **Outlook calendar → Connect Outlook…**, then sign in with Microsoft. Today's Outlook meetings then show in Next next to your other events, with their Teams link for "Join". They are read-only. A work or school account may need your IT team to approve Notchpad once, because it is a free app from an individual developer.
+- **Outlook:** your Outlook meetings today, from a published Outlook calendar link (work, school or personal account). Small shows the next meeting, Medium the next three, Wide the next four with their place. The camera button joins a Teams or Zoom meeting, and clicking a meeting shows its details. Without a link, the widget shows how to get one and a "Paste calendar link" button. The meetings are read-only. Some companies turn off calendar publishing; then the option is missing in Outlook's settings.
 - **Music on the closed notch:** while a song plays in Apple Music or Spotify, its cover sits left of the closed notch and four small bars move on the right. Pause the song and both disappear. Hover either side to open the panel. If you don't want it, open the settings menu (the gear, or right-click) and untick "Show music on closed notch". Notchpad then fetches nothing extra while the panel is closed.
 - **Focus timer:** pick a length with − and + (5 to 180 minutes, in 5-minute steps), or click the number and type one (for example 40, 1:30 or 1h15), then click Start. Notchpad remembers the length you used last, and shows how many minutes you focused today and this week (a focus you stop early counts the minutes you did). When you close the panel, the countdown stays visible on a small black strip left of the notch (red dot for focus, green for a break). When the time is up you hear a sound and get a notification, then you can start a 5 minute break or go again.
 - **Tailscale:** your Tailscale status, a Connect/Disconnect button and your devices. Click a device to copy its Tailscale IP. It uses the command line tool inside the Tailscale app, so it only works if Tailscale is installed. If the Tailscale app isn't running when you click Connect, Notchpad starts it first. It checks every 5 seconds, and only while the Tailscale widget is on screen.
@@ -80,6 +80,7 @@ Each part of the panel is a widget, and you choose which widgets go on which tab
 | Recent files | Medium, Wide, Full |
 | World clock | Small, Medium, Wide |
 | Quick note | Small, Medium, Wide |
+| Outlook | Small, Medium, Wide |
 
 Small is half a column, Medium is one column, Wide is two columns and Full is the whole tab.
 
@@ -97,7 +98,8 @@ Click the gear at the top right of the open panel, or right-click anywhere on it
 | Music (Spotify) | Shuffle, Repeat, Copy song link, Open Spotify |
 | Shelf | Open all, Show in Finder, Copy file paths, AirDrop all files, Clear shelf (keeps pinned files), Unpin all |
 | Reminders | New reminder, Open Reminders |
-| Next event | New event, Join the next meeting (when the event has a Zoom, Teams, Meet or Webex link), Open Calendar, Connect or refresh Outlook |
+| Next event | New event, Join the next meeting (when the event has a Zoom, Teams, Meet or Webex link), Open Calendar |
+| Outlook | Join the next meeting, Refresh, Open Outlook, Paste (new) calendar link, Remove calendar link |
 | Focus | Start 25 or 50 min, Pause/Resume, Stop, Clear today's focus history |
 | Clipboard | Pause recording (shows PAUSED until you turn it back on), Clear history |
 | Quick note | Copy note, Save to Apple Notes, Clear note |
@@ -149,7 +151,7 @@ Notchpad then asks for these permissions, each once:
 - **Notifications:** for the "Focus done" message. The sound plays either way.
 - **Camera:** only when you click the Mirror widget.
 
-**Internet:** once a day Notchpad asks GitHub whether a newer version exists (it sends nothing about you). If there is one, the gear gets a blue dot and the settings menu shows "Update available". Turn this off with "Check for updates automatically" in the settings menu; "Check for updates…" still works by hand. "Copy song link" for an Apple Music song asks Apple's public song search for the song's page (it sends only the title and artist), and "Join" opens the meeting link from your event. If you connect Outlook, Notchpad signs in through Microsoft's own page and then asks Microsoft Graph for today's events, at most every 5 minutes and only while the panel is open. It can only read your calendar and your account name; the sign-in is kept in your Mac's Keychain, and "Disconnect" removes it. Nothing else goes online.
+**Internet:** once a day Notchpad asks GitHub whether a newer version exists (it sends nothing about you). If there is one, the gear gets a blue dot and the settings menu shows "Update available". Turn this off with "Check for updates automatically" in the settings menu; "Check for updates…" still works by hand. "Copy song link" for an Apple Music song asks Apple's public song search for the song's page (it sends only the title and artist), and "Join" opens the meeting link from your event. The Outlook widget downloads your published calendar link, at most every 5 minutes and only while the panel shows the widget. Anyone with that link can read your calendar, so Notchpad keeps it in your Mac's Keychain, and "Remove calendar link" deletes it. Nothing else goes online.
 
 If you say no to Calendar, the Next section says "Calendar off". If you say no to Reminders, the panel says "Reminders access is off" with a button that opens the right page in System Settings.
 

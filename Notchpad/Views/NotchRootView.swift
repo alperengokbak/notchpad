@@ -97,7 +97,12 @@ struct NotchRootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let item = model.editor {
+        if let meeting = model.meetingDetails {
+            MeetingDetailsCard(meeting: meeting, onJoin: { model.joinMeeting($0) },
+                               onOpenOutlook: meeting.calendarID.hasPrefix("outlook") && !AppModel.isDemo
+                                   ? { model.openOutlookWeb() } : nil,
+                               onClose: { model.closeMeeting() })
+        } else if let item = model.editor {
             ItemEditor(item: item, lists: item.isReminder ? model.reminderLists : model.eventCalendars,
                        error: model.editorError,
                        onSave: { model.saveEditor($0) }, onDelete: { model.deleteEditorItem($0) },

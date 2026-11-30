@@ -31,6 +31,7 @@ extension AppModel {
         case .recentFiles: return ("Recent files", [item("Refresh") { $0.refreshRecentFilesNow() }])
         case .worldClock: return ("World clock", [clockCitiesItem()])
         case .quickNote: return ("Quick note", noteMenuItems())
+        case .outlook: return ("Outlook", outlookMenuItems())
         }
     }
 
@@ -218,11 +219,28 @@ extension AppModel {
             })
         }
         items.append(item("Open Calendar") { $0.openApp("com.apple.iCal") })
+        return items
+    }
+
+    // MARK: Outlook
+
+    private func outlookMenuItems() -> [NSMenuItem] {
+        var items: [NSMenuItem] = []
+        let upcoming = DayEvents.upcoming(outlookMeetings, now: Date(), calendar: .current, limit: 12)
+        if let next = upcoming.first(where: { $0.meetingURL != nil }), let url = next.meetingURL {
+            items.append(item("Join \u{201C}\(next.title)\u{201D}") { $0.joinMeeting(url) })
+        }
+        if outlookLink.isSet || { if case .connected = outlook.state { true } else { false } }() {
+            items.append(item("Refresh") { $0.refreshOutlookNow() })
+            items.append(item("Open Outlook") { $0.openOutlookWeb() })
+        }
+        items.append(item(outlookLink.isSet ? "Paste new calendar link" : "Paste calendar link") { $0.pasteOutlookLink() })
+        if outlookLink.isSet { items.append(item("Remove calendar link") { $0.removeOutlookLink() }) }
         if !Self.isDemo, outlook.isAvailable {
             switch outlook.state {
-            case .notConnected: items.append(item("Connect Outlook…") { $0.connectOutlook() })
+            case .notConnected: items.append(item("Sign in with Microsoft…") { $0.connectOutlook() })
             case .needsSignIn: items.append(item("Sign in to Outlook again…") { $0.connectOutlook() })
-            case .connected: items.append(item("Refresh Outlook") { $0.refreshOutlookNow() })
+            case .connected: items.append(item("Disconnect Microsoft account") { $0.disconnectOutlook() })
             }
         }
         return items

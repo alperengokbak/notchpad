@@ -156,33 +156,14 @@ extension OutlookCalendar: ASWebAuthenticationPresentationContextProviding {
     }
 }
 
-/// One generic-password item in the login Keychain holding the account name and refresh token.
+/// The account name and refresh token, as one Keychain item.
 private struct Keychain {
     struct Saved: Codable { var account: String; var refreshToken: String }
-    let service: String
+    let item: KeychainItem
 
-    func read() -> Saved? {
-        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-                                    kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
-        return try? JSONDecoder().decode(Saved.self, from: data)
-    }
+    init(service: String) { item = KeychainItem(service: service, label: "Notchpad Outlook sign-in") }
 
-    func save(_ saved: Saved) {
-        guard let data = try? JSONEncoder().encode(saved) else { return }
-        let match: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
-        if SecItemUpdate(match as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
-            var add = match
-            add[kSecAttrAccount as String] = "Outlook"
-            add[kSecAttrLabel as String] = "Notchpad Outlook sign-in"
-            add[kSecValueData as String] = data
-            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-            SecItemAdd(add as CFDictionary, nil)
-        }
-    }
-
-    func delete() {
-        SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary)
-    }
+    func read() -> Saved? { item.read().flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } }
+    func save(_ saved: Saved) { if let data = try? JSONEncoder().encode(saved) { item.save(data) } }
+    func delete() { item.delete() }
 }

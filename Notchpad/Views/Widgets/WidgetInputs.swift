@@ -43,6 +43,10 @@ struct WidgetActions {
     var setQuickNote: (String) -> Void = { _ in }
     var beginNote: () -> Void = {}
     var endNote: () -> Void = {}
+    var pasteOutlookLink: () -> Void = {}
+    var connectOutlook: () -> Void = {}
+    var showMeeting: (EventSummary) -> Void = { _ in }
+    var joinMeeting: (URL) -> Void = { _ in }
 
     static let none = WidgetActions()
 }
@@ -88,6 +92,10 @@ struct WidgetInputs {
     var tailscaleBusy: Bool
     var tailscaleMessage: String?
     var copiedDeviceID: String?
+    /// Outlook widget.
+    var outlookMeetings: [EventSummary] = []
+    var outlookStatus: OutlookStatus = .notSet
+    var outlookCanSignIn = false
     var shelf: ShelfStore
     var shelfDropTargeted: Bool
     var actions: WidgetActions
@@ -134,10 +142,14 @@ extension AppModel {
         actions.setQuickNote = { [weak self] in self?.quickNote = $0 }
         actions.beginNote = { [weak self] in self?.beginNoteEditing() }
         actions.endNote = { [weak self] in self?.endNoteEditing() }
+        actions.pasteOutlookLink = { [weak self] in self?.pasteOutlookLink() }
+        actions.connectOutlook = { [weak self] in self?.connectOutlook() }
+        actions.showMeeting = { [weak self] in self?.showMeeting($0) }
+        actions.joinMeeting = { [weak self] in self?.joinMeeting($0) }
         var inputs = WidgetInputs(music: music, musicAppName: musicSource.appName, artwork: artwork, now: clock,
                             reminders: reminders, remindersAccess: remindersAccess,
                             pendingReminderIDs: pendingReminderIDs,
-                            events: events, calendarAccess: effectiveCalendarAccess,
+                            events: events, calendarAccess: calendarAccess,
                             focus: focus, lastFocusMinutes: lastFocusMinutes, focusMinutes: focusMinutes,
                             tailscale: tailscale, tailscaleBusy: tailscaleBusy,
                             tailscaleMessage: tailscaleMessage, copiedDeviceID: copiedDeviceID,
@@ -158,6 +170,9 @@ extension AppModel {
         inputs.focusHistory = focusHistoryText
         inputs.quickNote = quickNote
         inputs.editingNote = editingNote
+        inputs.outlookMeetings = outlookMeetings
+        inputs.outlookStatus = outlookStatus
+        inputs.outlookCanSignIn = outlookCanSignIn
         return inputs
     }
 }

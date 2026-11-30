@@ -2,7 +2,7 @@ import Foundation
 
 /// Where a widget's data comes from. A source only runs while a widget needing it is on screen.
 public enum DataSource: Sendable {
-    case music, reminders, calendar, tailscale, recentFiles
+    case music, reminders, calendar, tailscale, recentFiles, outlook
 }
 
 public enum WidgetCategory: String, CaseIterable, Sendable {
@@ -42,7 +42,7 @@ public enum WidgetSize: String, Codable, CaseIterable, Sendable {
 
 /// Every widget Notchpad can show.
 public enum WidgetKind: String, Codable, CaseIterable, Sendable {
-    case music, shelf, reminders, nextEvent, focus, tailscale, launcher, mirror, clipboard, recentFiles, worldClock, quickNote
+    case music, shelf, reminders, nextEvent, focus, tailscale, launcher, mirror, clipboard, recentFiles, worldClock, quickNote, outlook
 
     public var title: String {
         switch self {
@@ -58,6 +58,7 @@ public enum WidgetKind: String, Codable, CaseIterable, Sendable {
         case .recentFiles: "Recent files"
         case .worldClock: "World clock"
         case .quickNote: "Quick note"
+        case .outlook: "Outlook"
         }
     }
 
@@ -76,13 +77,14 @@ public enum WidgetKind: String, Codable, CaseIterable, Sendable {
         case .recentFiles: "clock.arrow.circlepath"
         case .worldClock: "globe"
         case .quickNote: "note.text"
+        case .outlook: "calendar.badge.clock"
         }
     }
 
     public var category: WidgetCategory {
         switch self {
         case .music, .shelf, .mirror: .media
-        case .reminders, .nextEvent, .focus, .launcher, .clipboard, .recentFiles, .worldClock, .quickNote: .productivity
+        case .reminders, .nextEvent, .focus, .launcher, .clipboard, .recentFiles, .worldClock, .quickNote, .outlook: .productivity
         case .tailscale: .network
         }
     }
@@ -102,6 +104,7 @@ public enum WidgetKind: String, Codable, CaseIterable, Sendable {
         case .recentFiles: [.medium, .wide, .full]
         case .worldClock: [.small, .medium, .wide]
         case .quickNote: [.small, .medium, .wide]
+        case .outlook: [.small, .medium, .wide]
         }
     }
 
@@ -112,6 +115,7 @@ public enum WidgetKind: String, Codable, CaseIterable, Sendable {
         case .nextEvent: [.calendar]
         case .tailscale: [.tailscale]
         case .recentFiles: [.recentFiles]
+        case .outlook: [.outlook]
         // The clipboard watcher runs whenever the widget is on any tab (copies happen while the panel is closed).
         case .shelf, .focus, .launcher, .mirror, .clipboard, .worldClock, .quickNote: []
         }

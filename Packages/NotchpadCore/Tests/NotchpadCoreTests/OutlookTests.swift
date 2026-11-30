@@ -119,18 +119,9 @@ private func utc(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int) -> Date {
     #expect(events[0].calendarID == "outlook")
     #expect(events[0].meetingURL?.host == "teams.microsoft.com")
     #expect(events[1].meetingURL?.host == "zoom.us")
+    #expect(events[1].location == "Room 2")
 }
 
 @Test func parseEventsRejectsNonListReplies() {
     #expect(Outlook.parseEvents(Data(#"{"error":{"code":"InvalidAuthenticationToken"}}"#.utf8)) == nil)
-}
-
-@Test func mergeDropsOutlookCopiesOfCalendarAppEvents() {
-    let s = utc(2026, 11, 30, 9, 0), e = utc(2026, 11, 30, 10, 0)
-    let local = [EventSummary(id: "ek1", title: "Review", start: s, end: e, isAllDay: false, red: 1, green: 0, blue: 0)]
-    let outlook = [
-        EventSummary(id: "outlook:1", title: "Review", start: s, end: e, isAllDay: false, red: 0, green: 0, blue: 1),
-        EventSummary(id: "outlook:2", title: "Lunch", start: s, end: e, isAllDay: false, red: 0, green: 0, blue: 1),
-    ]
-    #expect(Outlook.merge(local: local, outlook: outlook).map(\.id) == ["ek1", "outlook:2"])
 }
