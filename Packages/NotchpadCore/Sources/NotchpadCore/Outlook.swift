@@ -14,8 +14,26 @@ public enum OutlookStatus: Equatable, Sendable {
 /// Outlook calendar through Microsoft Graph: sign-in URLs, token replies and today's events.
 /// The network calls and the sign-in window live in the app; everything here is plain data in, data out.
 public enum Outlook {
-    /// "common" accepts both work or school accounts and personal Microsoft accounts.
-    public static let authority = "https://login.microsoftonline.com/common/oauth2/v2.0"
+    /// "common" accepts both work or school accounts and personal Microsoft accounts. A company's own
+    /// app registration only works with that company's directory (its tenant ID or domain) instead.
+    public static func authority(tenant: String = "common") -> String {
+        "https://login.microsoftonline.com/\(tenant)/oauth2/v2.0"
+    }
+
+    /// An Application (client) ID: a GUID.
+    public static func isClientID(_ s: String) -> Bool {
+        UUID(uuidString: s.trimmingCharacters(in: .whitespacesAndNewlines)) != nil
+    }
+
+    /// A Directory (tenant) ID (GUID) or the company's domain (example.com). Nil if it's neither.
+    public static func tenant(from s: String) -> String? {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if UUID(uuidString: t) != nil { return t }
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyz0123456789-.")
+        guard t.contains("."), !t.hasPrefix("."), !t.hasSuffix("."), t.unicodeScalars.allSatisfy(allowed.contains)
+        else { return nil }
+        return t
+    }
     /// Read-only: today's events and the account name. offline_access gives a refresh token.
     public static let scopes = "offline_access User.Read Calendars.Read"
     public static let callbackScheme = "notchpad"
@@ -37,8 +55,8 @@ public enum Outlook {
         return PKCE(verifier: verifier, challenge: challenge)
     }
 
-    public static func authorizeURL(clientID: String, pkce: PKCE, state: String) -> URL {
-        var c = URLComponents(string: authority + "/authorize")!
+    public static func authorizeURL(clientID: String, tenant: String = "common", pkce: PKCE, state: String) -> URL {
+        var c = URLComponents(string: authority(tenant: tenant) + "/authorize")!
         c.queryItems = [
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "response_type", value: "code"),
@@ -73,7 +91,7 @@ public enum Outlook {
         return .success(code)
     }
 
-    public static var tokenURL: URL { URL(string: authority + "/token")! }
+    public static func tokenURL(tenant: String = "common") -> URL { URL(string: authority(tenant: tenant) + "/token")! }
 
     public static func codeRedemptionBody(clientID: String, code: String, verifier: String) -> Data {
         form([("client_id", clientID), ("grant_type", "authorization_code"), ("code", code),

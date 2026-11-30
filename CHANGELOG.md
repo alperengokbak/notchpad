@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1
+
+- **Outlook for work accounts that can't publish.** Some companies only let you publish "busy" times, so the calendar link has no meeting details. In that case, ask your IT team to register an app for Notchpad in Microsoft Entra (single directory, redirect URI `notchpad://auth` as "Public client/native", Microsoft Graph delegated permission Calendars.Read). Then right-click the Outlook widget, choose "Use my organisation's app…", paste the Application (client) ID and the Directory (tenant) ID (or your company's domain), and click "Sign in with Microsoft". Your meetings then come straight from Microsoft, with their full details.
+
 ## 1.8.0
 
 - **Outlook widget.** A new widget for your Outlook meetings today, for when they live in Outlook and not in the Calendar app. Add it with "Edit widgets…" → "Add widget" → Outlook. In Outlook on the web, go to Settings → Calendar → Shared calendars, publish your calendar with "Can view all details" and copy the ICS link. Then click "Paste calendar link" in the widget. It shows what's next (green while a meeting is on), a camera button to join Teams or Zoom, and a click on a meeting shows its time, place, organiser and notes. It checks for changes every 5 minutes while the panel is open.

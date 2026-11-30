@@ -59,6 +59,14 @@ struct OutlookWidgetView: View {
                 .help("Copy your Outlook calendar's ICS link first. In Outlook on the web: Settings → Calendar → Shared calendars → Publish a calendar.")
             if inputs.outlookCanSignIn {
                 pill("Sign in with Microsoft", systemImage: "person.crop.circle", primary: false, action: inputs.actions.connectOutlook)
+            } else if size != .small {
+                Button(action: inputs.actions.useOrganisationApp) {
+                    Text("Work account with no publishing? Use my organisation's app…")
+                        .font(.system(size: 10.5)).underline().foregroundStyle(Color(white: 0.6))
+                        .multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain)
+                .help("For full meeting details through a Microsoft sign-in. Needs a Notchpad app registration from your IT team.")
             }
         }
     }

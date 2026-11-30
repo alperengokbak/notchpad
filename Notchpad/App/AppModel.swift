@@ -1406,6 +1406,45 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// "Use my organisation's app…": the client ID and directory ID of a Notchpad app registration
+    /// made by her company's IT. Then "Sign in with Microsoft" works with a work account.
+    func useOrganisationApp() {
+        let alert = NSAlert()
+        alert.messageText = "Use your organisation's app"
+        alert.informativeText = "Paste the two IDs your IT team gave you for Notchpad. They come from the app registration in Microsoft Entra (Overview page). Neither is a password."
+        let clientField = NSTextField(string: outlook.orgApp?.clientID ?? "")
+        clientField.placeholderString = "Application (client) ID"
+        let tenantField = NSTextField(string: outlook.orgApp?.tenant ?? "")
+        tenantField.placeholderString = "Directory (tenant) ID, or your company's domain"
+        for field in [clientField, tenantField] { field.frame.size = NSSize(width: 320, height: 24) }
+        let stack = NSStackView(views: [clientField, tenantField])
+        stack.orientation = .vertical
+        stack.spacing = 8
+        stack.frame = NSRect(x: 0, y: 0, width: 320, height: 56)
+        alert.accessoryView = stack
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        if outlook.orgApp != nil { alert.addButton(withTitle: "Remove") }
+        alert.window.initialFirstResponder = clientField
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            guard Outlook.isClientID(clientField.stringValue) else { return showToast("That client ID doesn't look right") }
+            guard let tenant = Outlook.tenant(from: tenantField.stringValue) else {
+                return showToast("That directory ID doesn't look right")
+            }
+            outlook.setOrgApp(clientID: clientField.stringValue, tenant: tenant)
+            refreshOutlook(force: true)
+            showToast("Saved. Now click \u{201C}Sign in with Microsoft\u{201D}")
+        case .alertThirdButtonReturn:
+            outlook.clearOrgApp()
+            refreshOutlook(force: true)
+            showToast("Organisation app removed")
+        default:
+            break
+        }
+    }
+
     func disconnectOutlook() {
         outlook.disconnect()
         outlookFetchedAt = nil

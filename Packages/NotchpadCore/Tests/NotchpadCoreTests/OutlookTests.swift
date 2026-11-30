@@ -125,3 +125,22 @@ private func utc(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int) -> Date {
 @Test func parseEventsRejectsNonListReplies() {
     #expect(Outlook.parseEvents(Data(#"{"error":{"code":"InvalidAuthenticationToken"}}"#.utf8)) == nil)
 }
+
+
+@Test func organisationAppUsesItsOwnDirectory() {
+    let p = Outlook.makePKCE(bytes: Array(repeating: 2, count: 32))
+    let url = Outlook.authorizeURL(clientID: "11111111-2222-3333-4444-555555555555", tenant: "example.com", pkce: p, state: "s")
+    #expect(url.path == "/example.com/oauth2/v2.0/authorize")
+    #expect(Outlook.tokenURL(tenant: "example.com").path == "/example.com/oauth2/v2.0/token")
+    #expect(Outlook.tokenURL().path == "/common/oauth2/v2.0/token")
+}
+
+@Test func organisationIDsAreChecked() {
+    #expect(Outlook.isClientID(" 11111111-2222-3333-4444-555555555555 "))
+    #expect(!Outlook.isClientID("not-an-id"))
+    #expect(Outlook.tenant(from: "Example.COM ") == "example.com")
+    #expect(Outlook.tenant(from: "7C4A2E10-5B3D-4F6A-9E21-0D8C6B5A4F33") == "7c4a2e10-5b3d-4f6a-9e21-0d8c6b5a4f33")
+    #expect(Outlook.tenant(from: "hello") == nil)
+    #expect(Outlook.tenant(from: "evil.com/../x") == nil)
+    #expect(Outlook.tenant(from: ".com") == nil)
+}

@@ -236,6 +236,7 @@ extension AppModel {
         }
         items.append(item(outlookLink.isSet ? "Paste new calendar link" : "Paste calendar link") { $0.pasteOutlookLink() })
         if outlookLink.isSet { items.append(item("Remove calendar link") { $0.removeOutlookLink() }) }
+        items.append(item(outlook.orgApp == nil ? "Use my organisation's app…" : "Organisation app…") { $0.useOrganisationApp() })
         if !Self.isDemo, outlook.isAvailable {
             switch outlook.state {
             case .notConnected: items.append(item("Sign in with Microsoft…") { $0.connectOutlook() })

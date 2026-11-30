@@ -14,10 +14,41 @@ final class OutlookCalendar: NSObject {
         case needsSignIn(account: String)
     }
 
-    /// The app registration's client ID, from Info.plist. Empty = this build has no Outlook support.
-    let clientID: String = (Bundle.main.object(forInfoDictionaryKey: "NotchpadOutlookClientID") as? String ?? "")
+    /// A company's own Notchpad app registration, entered in the app ("Use my organisation's app…").
+    /// Not secrets: Microsoft shows both on the sign-in page. Stored in preferences.
+    static let orgClientKey = "outlookOrgClientID"
+    static let orgTenantKey = "outlookOrgTenant"
+    private let defaults = UserDefaults.standard
+
+    /// The built-in client ID from Info.plist (empty until Notchpad has its own registration).
+    private let builtInClientID: String = (Bundle.main.object(forInfoDictionaryKey: "NotchpadOutlookClientID") as? String ?? "")
         .trimmingCharacters(in: .whitespaces)
+
+    var orgApp: (clientID: String, tenant: String)? {
+        guard let id = defaults.string(forKey: Self.orgClientKey), Outlook.isClientID(id),
+              let tenant = defaults.string(forKey: Self.orgTenantKey).flatMap(Outlook.tenant(from:)) else { return nil }
+        return (id, tenant)
+    }
+
+    /// The organisation's app if one is set, else the built-in one.
+    var clientID: String { orgApp?.clientID ?? builtInClientID }
+    var tenant: String { orgApp?.tenant ?? "common" }
     var isAvailable: Bool { !clientID.isEmpty }
+
+    /// Saves the organisation's app; a sign-in made with another app no longer fits, so it is dropped.
+    func setOrgApp(clientID: String, tenant: String) {
+        let id = clientID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if id != orgApp?.clientID { disconnect() }
+        defaults.set(id, forKey: Self.orgClientKey)
+        defaults.set(tenant, forKey: Self.orgTenantKey)
+        DebugTools.log("outlook: organisation app set")
+    }
+
+    func clearOrgApp() {
+        disconnect()
+        defaults.removeObject(forKey: Self.orgClientKey)
+        defaults.removeObject(forKey: Self.orgTenantKey)
+    }
 
     private(set) var state: State = .notConnected
     private var accessToken: (value: String, expiresAt: Date)?
@@ -38,7 +69,7 @@ final class OutlookCalendar: NSObject {
         guard isAvailable else { return completion("Outlook isn't set up in this build") }
         let pkce = Outlook.makePKCE()
         let state = UUID().uuidString
-        let url = Outlook.authorizeURL(clientID: clientID, pkce: pkce, state: state)
+        let url = Outlook.authorizeURL(clientID: clientID, tenant: tenant, pkce: pkce, state: state)
         let session = ASWebAuthenticationSession(url: url, callbackURLScheme: Outlook.callbackScheme) { [weak self] callback, error in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -133,7 +164,7 @@ final class OutlookCalendar: NSObject {
     }
 
     private func tokenRequest(_ body: Data) async -> Outlook.TokenReply? {
-        var request = URLRequest(url: Outlook.tokenURL, timeoutInterval: 20)
+        var request = URLRequest(url: Outlook.tokenURL(tenant: tenant), timeoutInterval: 20)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
@@ -145,6 +176,15 @@ final class OutlookCalendar: NSObject {
     private static func short(_ message: String) -> String {
         if message.contains("AADSTS65001") || message.localizedCaseInsensitiveContains("admin") {
             return "Your organisation's IT has to approve Notchpad first"
+        }
+        if message.contains("AADSTS700016") || message.contains("AADSTS90002") {
+            return "Microsoft can't find that app: check the client ID and directory ID"
+        }
+        if message.contains("AADSTS50011") {
+            return "The app needs the redirect URI notchpad://auth (Public client/native)"
+        }
+        if message.contains("AADSTS50020") || message.contains("AADSTS50194") {
+            return "Sign in with an account from that organisation"
         }
         return "Sign-in failed"
     }

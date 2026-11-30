@@ -45,6 +45,7 @@ struct WidgetActions {
     var endNote: () -> Void = {}
     var pasteOutlookLink: () -> Void = {}
     var connectOutlook: () -> Void = {}
+    var useOrganisationApp: () -> Void = {}
     var showMeeting: (EventSummary) -> Void = { _ in }
     var joinMeeting: (URL) -> Void = { _ in }
 
@@ -144,6 +145,7 @@ extension AppModel {
         actions.endNote = { [weak self] in self?.endNoteEditing() }
         actions.pasteOutlookLink = { [weak self] in self?.pasteOutlookLink() }
         actions.connectOutlook = { [weak self] in self?.connectOutlook() }
+        actions.useOrganisationApp = { [weak self] in self?.useOrganisationApp() }
         actions.showMeeting = { [weak self] in self?.showMeeting($0) }
         actions.joinMeeting = { [weak self] in self?.joinMeeting($0) }
         var inputs = WidgetInputs(music: music, musicAppName: musicSource.appName, artwork: artwork, now: clock,
