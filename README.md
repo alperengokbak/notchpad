@@ -20,7 +20,7 @@ Update later with `brew upgrade --cask notchpad`. The first time you open it, do
 
 Or download the zip:
 
-1. Download **Notchpad-1.8.1.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
+1. Download **Notchpad-1.8.2.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
 2. Double-click the zip, then drag **Notchpad.app** into your Applications folder.
 3. Open it. macOS says it can't check the app, because it isn't notarised by Apple. Go to **System Settings → Privacy & Security**, scroll down and click **"Open Anyway"**. You only do this once.
 
@@ -30,6 +30,10 @@ When you install a newer version, macOS may ask for the permissions again (Calen
 
 If you'd rather build it yourself, see [Build](#build).
 
+## What's new in 1.8.2
+
+- **Fixed:** the "Use my organisation's app…" window in 1.8.1 had no boxes to paste the two IDs into. It now shows both, with labels.
+
 ## What's new in 1.8.1
 
 - **Outlook for work accounts that can't publish.** Some companies only let you publish "busy" times, so the calendar link has no meeting details. In that case, ask your IT team to register an app for Notchpad in Microsoft Entra (single directory, redirect URI `notchpad://auth` as "Public client/native", Microsoft Graph delegated permission Calendars.Read). Then right-click the Outlook widget, choose "Use my organisation's app…", paste the Application (client) ID and the Directory (tenant) ID (or your company's domain), and click "Sign in with Microsoft". Your meetings then come straight from Microsoft, with their full details.
@@ -38,10 +42,6 @@ If you'd rather build it yourself, see [Build](#build).
 
 - **Outlook widget.** A new widget for your Outlook meetings today, for when they live in Outlook and not in the Calendar app. Add it with "Edit widgets…" → "Add widget" → Outlook. In Outlook on the web, go to Settings → Calendar → Shared calendars, publish your calendar with "Can view all details" and copy the ICS link. Then click "Paste calendar link" in the widget. It shows what's next (green while a meeting is on), a camera button to join Teams or Zoom, and a click on a meeting shows its time, place, organiser and notes. It checks for changes every 5 minutes while the panel is open.
 - **Details for read-only events.** Clicking an event from a calendar you can't change (a subscription, for example) in Next now shows its place, organiser and notes too.
-
-## What's new in 1.7
-
-- **Pin files on the shelf.** Hover a file and click the orange pin to keep it on the shelf. A pinned file stays after you drag it into an email or a website's upload box, so a CV or a form you send again and again is always one drag away. Pinned files come first and show a small pin; "Clear shelf" leaves them alone, and "Unpin all" is in the Shelf's right-click menu.
 
 ## What's in the panel
 

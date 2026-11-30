@@ -1413,15 +1413,21 @@ final class AppModel: ObservableObject {
         alert.messageText = "Use your organisation's app"
         alert.informativeText = "Paste the two IDs your IT team gave you for Notchpad. They come from the app registration in Microsoft Entra (Overview page). Neither is a password."
         let clientField = NSTextField(string: outlook.orgApp?.clientID ?? "")
-        clientField.placeholderString = "Application (client) ID"
+        clientField.placeholderString = "00000000-0000-0000-0000-000000000000"
         let tenantField = NSTextField(string: outlook.orgApp?.tenant ?? "")
-        tenantField.placeholderString = "Directory (tenant) ID, or your company's domain"
-        for field in [clientField, tenantField] { field.frame.size = NSSize(width: 320, height: 24) }
-        let stack = NSStackView(views: [clientField, tenantField])
-        stack.orientation = .vertical
-        stack.spacing = 8
-        stack.frame = NSRect(x: 0, y: 0, width: 320, height: 56)
-        alert.accessoryView = stack
+        tenantField.placeholderString = "00000000-0000-… or example.com"
+        // Plain frames: NSAlert sizes its accessory view from the view's frame, and a stack view
+        // without constraints collapses the fields to nothing (1.8.1 bug).
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 82))
+        let clientLabel = NSTextField(labelWithString: "Application (client) ID")
+        let tenantLabel = NSTextField(labelWithString: "Directory (tenant) ID, or your company's domain")
+        for label in [clientLabel, tenantLabel] { label.font = .systemFont(ofSize: 11); label.textColor = .secondaryLabelColor }
+        clientLabel.frame = NSRect(x: 0, y: 66, width: 340, height: 16)
+        clientField.frame = NSRect(x: 0, y: 42, width: 340, height: 22)
+        tenantLabel.frame = NSRect(x: 0, y: 24, width: 340, height: 16)
+        tenantField.frame = NSRect(x: 0, y: 0, width: 340, height: 22)
+        for v in [clientLabel, clientField, tenantLabel, tenantField] { box.addSubview(v) }
+        alert.accessoryView = box
         alert.addButton(withTitle: "Save")
         alert.addButton(withTitle: "Cancel")
         if outlook.orgApp != nil { alert.addButton(withTitle: "Remove") }

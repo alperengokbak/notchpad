@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+
+- **Fixed:** the "Use my organisation's app…" window in 1.8.1 had no boxes to paste the two IDs into. It now shows both, with labels.
+
 ## 1.8.1
 
 - **Outlook for work accounts that can't publish.** Some companies only let you publish "busy" times, so the calendar link has no meeting details. In that case, ask your IT team to register an app for Notchpad in Microsoft Entra (single directory, redirect URI `notchpad://auth` as "Public client/native", Microsoft Graph delegated permission Calendars.Read). Then right-click the Outlook widget, choose "Use my organisation's app…", paste the Application (client) ID and the Directory (tenant) ID (or your company's domain), and click "Sign in with Microsoft". Your meetings then come straight from Microsoft, with their full details.

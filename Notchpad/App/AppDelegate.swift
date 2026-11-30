@@ -42,6 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let path = DebugTools.argument(after: "--drop-file") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [model] in model.dropFiles([URL(fileURLWithPath: path)]) }
         }
+        if DebugTools.flag("--org-app-dialog") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [model] in model.useOrganisationApp() }
+        }
         if let path = DebugTools.argument(after: "--snapshot") {
             let delay = DebugTools.argument(after: "--snapshot-delay").flatMap(Double.init) ?? 1.5
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
