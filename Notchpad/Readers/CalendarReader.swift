@@ -34,7 +34,10 @@ final class CalendarReader {
                                 red: Double(rgb[0]), green: Double(rgb[safe: 1] ?? rgb[0]), blue: Double(rgb[safe: 2] ?? rgb[0]),
                                 calendarID: e.calendar.calendarIdentifier,
                                 isEditable: e.calendar.allowsContentModifications,
-                                meetingURL: MeetingLink.find(in: [e.url?.absoluteString, e.location, e.notes]))
+                                meetingURL: MeetingLink.find(in: [e.url?.absoluteString, e.location, e.notes]),
+                                location: e.location.flatMap { $0.isEmpty ? nil : $0 },
+                                organizer: e.organizer?.name,
+                                notes: e.notes.map(ICSCalendar.cleanNotes).flatMap { $0.isEmpty ? nil : $0 })
         }
     }
 

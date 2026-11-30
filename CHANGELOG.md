@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0
+
+- **Outlook widget.** A new widget for your Outlook meetings today, for when they live in Outlook and not in the Calendar app. Add it with "Edit widgets…" → "Add widget" → Outlook. In Outlook on the web, go to Settings → Calendar → Shared calendars, publish your calendar with "Can view all details" and copy the ICS link. Then click "Paste calendar link" in the widget. It shows what's next (green while a meeting is on), a camera button to join Teams or Zoom, and a click on a meeting shows its time, place, organiser and notes. It checks for changes every 5 minutes while the panel is open.
+- **Details for read-only events.** Clicking an event from a calendar you can't change (a subscription, for example) in Next now shows its place, organiser and notes too.
+
 ## 1.7.0
 
 - **Pin files on the shelf.** Hover a file and click the orange pin to keep it on the shelf. A pinned file stays after you drag it into an email or a website's upload box, so a CV or a form you send again and again is always one drag away. Pinned files come first and show a small pin; "Clear shelf" leaves them alone, and "Unpin all" is in the Shelf's right-click menu.

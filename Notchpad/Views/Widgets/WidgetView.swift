@@ -57,6 +57,8 @@ struct WidgetView: View {
             QuickNoteView(inputs: inputs)
         case (.worldClock, _):
             WorldClockView(rows: inputs.clockRows, size: size, onAdd: a.addClockCity, onRemove: a.removeClockCity)
+        case (.outlook, _):
+            OutlookWidgetView(inputs: inputs, size: size)
         case (.recentFiles, _):
             RecentFilesView(files: inputs.recentFiles, now: inputs.now, onOpen: a.openRecentFile)
         }

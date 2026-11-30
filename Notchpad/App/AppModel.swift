@@ -278,6 +278,16 @@ final class AppModel: ObservableObject {
     var onShelfDragActive: ((Bool) -> Void)?
 
     let calendarReader = CalendarReader()
+    /// Outlook widget sources: a Microsoft sign-in (needs a client ID in the build) or a published calendar link.
+    let outlook = OutlookCalendar()
+    let outlookLink = OutlookLink()
+    /// Today's Outlook meetings for the Outlook widget (not merged into Next).
+    @Published private(set) var outlookMeetings: [EventSummary] = []
+    @Published private(set) var outlookStatus: OutlookStatus = .notSet
+    /// The meeting whose details card is open over the widgets.
+    @Published var meetingDetails: EventSummary?
+    private var outlookFetchedAt: Date?
+    private var outlookFetching = false
     lazy var remindersReader = RemindersReader(store: calendarReader.store)
     let musicQueue = DispatchQueue(label: "notchpad.music")
     private let musicControllers: [MusicSource: MusicController] = Dictionary(uniqueKeysWithValues:
@@ -396,6 +406,7 @@ final class AppModel: ObservableObject {
         every(60) {
             if $0.neededSources.contains(.calendar) { $0.refreshEvents() }
             if $0.neededSources.contains(.recentFiles) { $0.refreshRecentFiles() }
+            if $0.neededSources.contains(.outlook) { $0.refreshOutlook() }
         }
         updateDataSources()
     }
@@ -437,6 +448,7 @@ final class AppModel: ObservableObject {
             }
         }
         if newlyNeeded.contains(.music) { refreshMusic(); refreshMusicMenuState() }
+        if newlyNeeded.contains(.outlook) { refreshOutlook() }
         updateVolumeWatching(needed.contains(.music))
         if newlyNeeded.contains(.recentFiles) { refreshRecentFiles() }
         updateTailscaleRefresh()
@@ -1202,6 +1214,8 @@ final class AppModel: ObservableObject {
 
     func editEvent(_ e: EventSummary) {
         guard !isEditing else { return }
+        // Events that can't be changed (subscriptions such as a published Outlook calendar) show their details.
+        if !e.isEditable { return showMeeting(e) }
         if !Self.isDemo { eventCalendars = calendarReader.writableCalendars() }
         openEditor(.event(EventDraft(editing: e), readOnly: !e.isEditable))
     }
@@ -1296,6 +1310,109 @@ final class AppModel: ObservableObject {
         events = DayEvents.upcoming(calendarReader.todaysEvents(now: Date()), now: Date(), calendar: .current)
     }
 
+    // MARK: Outlook widget
+
+    private var outlookSignedIn: Bool { if case .connected = outlook.state { true } else { false } }
+    var outlookCanSignIn: Bool { outlook.isAvailable }
+
+    /// Fetches today's Outlook meetings at most every 5 minutes, and only while the Outlook widget shows.
+    func refreshOutlook(force: Bool = false) {
+        guard !Self.isDemo else { return }
+        guard outlookSignedIn || outlookLink.isSet else {
+            outlookStatus = .notSet
+            outlookMeetings = []
+            return
+        }
+        // Between fetches, drop meetings that have ended.
+        outlookMeetings = DayEvents.upcoming(outlookMeetings, now: Date(), calendar: .current, limit: 12)
+        guard !outlookFetching else { return }
+        if !force, let last = outlookFetchedAt, Date().timeIntervalSince(last) < 300 { return }
+        outlookFetching = true
+        if outlookMeetings.isEmpty, case .notSet = outlookStatus { outlookStatus = .loading }
+        Task {
+            let now = Date()
+            if outlookSignedIn {
+                if let fetched = await outlook.todaysEvents(now: now) {
+                    outlookMeetings = DayEvents.upcoming(fetched, now: now, calendar: .current, limit: 12)
+                    outlookStatus = .ok(now)
+                } else {
+                    if case .needsSignIn = outlook.state {
+                        outlookStatus = .failed("Sign in to Outlook again")
+                    } else {
+                        outlookStatus = .failed("Can't reach Outlook right now")
+                    }
+                }
+            } else {
+                switch await outlookLink.todaysEvents(now: now) {
+                case .success(let fetched):
+                    outlookMeetings = DayEvents.upcoming(fetched, now: now, calendar: .current, limit: 12)
+                    outlookStatus = .ok(now)
+                case .failure(let error):
+                    outlookStatus = .failed(error.message)
+                }
+            }
+            outlookFetching = false
+            outlookFetchedAt = Date()
+            DebugTools.log("outlook: \(outlookMeetings.count) meetings, \(outlookStatus)")
+        }
+    }
+
+    func refreshOutlookNow() { refreshOutlook(force: true) }
+
+    /// "Paste calendar link": takes the link from the clipboard (copied in Outlook on the web).
+    func pasteOutlookLink() {
+        let text = NSPasteboard.general.string(forType: .string) ?? ""
+        guard let link = ICSCalendar.link(from: text) else {
+            return showToast("Copy your Outlook calendar link first")
+        }
+        outlookLink.set(link)
+        outlookFetchedAt = nil
+        outlookMeetings = []
+        outlookStatus = .loading
+        refreshOutlook(force: true)
+        showToast("Outlook calendar added")
+    }
+
+    func removeOutlookLink() {
+        outlookLink.remove()
+        outlookFetchedAt = nil
+        refreshOutlook(force: true)
+        showToast("Calendar link removed")
+    }
+
+    func openOutlookWeb() { NSWorkspace.shared.open(outlookLink.webCalendarURL) }
+
+    func showMeeting(_ e: EventSummary) {
+        guard !isEditing, editor == nil else { return }
+        meetingDetails = e
+        DebugTools.log("meeting details: open")
+    }
+
+    func closeMeeting() { meetingDetails = nil }
+
+    func joinMeeting(_ url: URL) {
+        DebugTools.log("join meeting: \(url.host ?? "")")
+        if !Self.isDemo { NSWorkspace.shared.open(url) }
+        meetingDetails = nil
+        showToast("Opening the meeting")
+    }
+
+    func connectOutlook() {
+        outlook.connect { [weak self] problem in
+            guard let self else { return }
+            if let problem { return self.showToast(problem) }
+            self.showToast("Outlook connected")
+            self.refreshOutlook(force: true)
+        }
+    }
+
+    func disconnectOutlook() {
+        outlook.disconnect()
+        outlookFetchedAt = nil
+        refreshOutlook(force: true)
+        showToast("Outlook disconnected")
+    }
+
 }
 
 /// What the editor over the widgets is showing.
@@ -1334,6 +1451,9 @@ extension AppModel {
         remindersAccess = .granted
         events = Array(DemoData.events(now: now).prefix(1))
         calendarAccess = .granted
+        outlookMeetings = DebugTools.flag("--demo-outlook-setup") ? [] : DemoData.outlookMeetings(now: now)
+        outlookStatus = DebugTools.flag("--demo-outlook-setup") ? .notSet : .ok(now)
+        if DebugTools.flag("--demo-meeting") { meetingDetails = outlookMeetings.first }
         music = .notRunning
         if DebugTools.flag("--demo-spotify") {
             musicSource = .spotify

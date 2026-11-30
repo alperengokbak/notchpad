@@ -38,6 +38,27 @@ enum DemoData {
         ]
     }
 
+    /// Made-up Outlook meetings (Outlook blue) for the Outlook widget in screenshots and the gallery.
+    static func outlookMeetings(now: Date) -> [EventSummary] {
+        // Relative to now (on the quarter hour), so screenshots always show three upcoming meetings.
+        let base = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 900).rounded(.down) * 900)
+        func at(_ hour: Int, _ minute: Int = 0) -> Date { base.addingTimeInterval(Double((hour - 16) * 3600 + minute * 60 - 600)) }
+        let teams = URL(string: "https://teams.microsoft.com/l/meetup-join/demo")
+        let c = ICSCalendar.color
+        return [
+            EventSummary(id: "o1", title: "Sprint planning", start: at(16), end: at(17), isAllDay: false,
+                         red: c.red, green: c.green, blue: c.blue, calendarID: ICSCalendar.calendarID, isEditable: false,
+                         meetingURL: teams, location: "Microsoft Teams Meeting", organizer: "Jane Smith",
+                         notes: "Agenda: review the backlog and pick next sprint's goals."),
+            EventSummary(id: "o2", title: "Design review", start: at(17, 30), end: at(18), isAllDay: false,
+                         red: c.red, green: c.green, blue: c.blue, calendarID: ICSCalendar.calendarID, isEditable: false,
+                         location: "Room 3.12", organizer: "Tom Baker"),
+            EventSummary(id: "o3", title: "Customer call", start: at(19), end: at(19, 45), isAllDay: false,
+                         red: c.red, green: c.green, blue: c.blue, calendarID: ICSCalendar.calendarID, isEditable: false,
+                         meetingURL: teams, location: "Microsoft Teams Meeting", organizer: "Jane Smith"),
+        ]
+    }
+
     static func focus(now: Date) -> FocusTimer {
         var timer = FocusTimer()
         timer.start(.focus, seconds: 18 * 60 + 42, now: now)
@@ -196,6 +217,8 @@ enum DemoData {
             .compactMap { WorldClock.row(zoneID: $0, now: now, local: .current) }
         inputs.focusHistory = "Today 50 min · Week 3 h 20 min"
         inputs.quickNote = note
+        inputs.outlookMeetings = outlookMeetings(now: now)
+        inputs.outlookStatus = .ok(now)
         return inputs
     }
 }
