@@ -20,7 +20,7 @@ Update later with `brew upgrade --cask notchpad`. The first time you open it, do
 
 Or download the zip:
 
-1. Download **Notchpad-1.8.2.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
+1. Download **Notchpad-1.9.0.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
 2. Double-click the zip, then drag **Notchpad.app** into your Applications folder.
 3. Open it. macOS says it can't check the app, because it isn't notarised by Apple. Go to **System Settings → Privacy & Security**, scroll down and click **"Open Anyway"**. You only do this once.
 
@@ -29,6 +29,10 @@ Notchpad has no Dock icon and no menu bar icon. Move the mouse onto the notch to
 When you install a newer version, macOS may ask for the permissions again (Calendar, Reminders, Music). That's because the download isn't signed with a paid Apple developer certificate.
 
 If you'd rather build it yourself, see [Build](#build).
+
+## What's new in 1.9.0
+
+- **Lock Screen settings in the menu.** Right-click the panel and open "Lock Screen" to see the same rows as System Settings: how long until the display turns off on battery and on the power adapter, and when a password is needed after the screen saver or display off. You can change the two display times from the menu. macOS asks for your administrator password each time. The password delay is shown only, because macOS wants your login password to change it. "Change in System Settings…" opens that page. The battery row is hidden on a Mac without a battery.
 
 ## What's new in 1.8.2
 
