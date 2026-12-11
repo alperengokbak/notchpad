@@ -72,6 +72,7 @@ enum PanelMenu {
             menu.addItem(removeBG)
         }
         menu.addItem(.separator())
+        menu.addItem(lockScreenItem())
         let login = NSMenuItem(title: "Launch at login", action: #selector(MenuTarget.toggleLogin), keyEquivalent: "")
         login.target = MenuTarget.shared
         login.state = LoginItem.isEnabled ? .on : .off
@@ -84,8 +85,58 @@ enum PanelMenu {
     }
 }
 
+extension PanelMenu {
+    /// "Lock Screen ▸": the same three rows as System Settings. Read fresh each time the menu opens.
+    static func lockScreenItem() -> NSMenuItem {
+        let snapshot = LockScreenSettings.read()
+        let item = NSMenuItem(title: "Lock Screen", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        if let battery = snapshot.displaySleep.battery {
+            sub.addItem(displaySleepRow("Turn display off on battery when inactive", .battery, current: battery))
+        }
+        if let power = snapshot.displaySleep.power {
+            sub.addItem(displaySleepRow("Turn display off on power adapter when inactive", .power, current: power))
+        }
+        sub.addItem(.separator())
+        let password = NSMenuItem(title: "Require password after screen saver begins or display is turned off: "
+                                  + (snapshot.passwordDelay.map(LockScreen.label(forPassword:)) ?? "unknown"),
+                                  action: nil, keyEquivalent: "")
+        password.isEnabled = false
+        sub.addItem(password)
+        let change = NSMenuItem(title: "Change in System Settings…", action: #selector(MenuTarget.openLockScreenSettings), keyEquivalent: "")
+        change.target = MenuTarget.shared
+        sub.addItem(change)
+        item.submenu = sub
+        return item
+    }
+
+    private static func displaySleepRow(_ title: String, _ source: LockScreen.Source, current: Int) -> NSMenuItem {
+        let row = NSMenuItem(title: "\(title): \(LockScreen.label(minutes: current))", action: nil, keyEquivalent: "")
+        let choices = NSMenu()
+        for minutes in LockScreen.choices(current: current) {
+            let choice = NSMenuItem(title: LockScreen.label(minutes: minutes), action: #selector(MenuTarget.setDisplaySleep(_:)), keyEquivalent: "")
+            choice.target = MenuTarget.shared
+            choice.representedObject = [source.rawValue, minutes] as [Any]
+            choice.state = minutes == current ? .on : .off
+            choices.addItem(choice)
+        }
+        row.submenu = choices
+        return row
+    }
+}
+
 @MainActor
 final class MenuTarget: NSObject {
+    @objc func setDisplaySleep(_ sender: NSMenuItem) {
+        guard let pair = sender.representedObject as? [Any], pair.count == 2,
+              let name = pair[0] as? String, let source = LockScreen.Source(rawValue: name), let minutes = pair[1] as? Int else { return }
+        LockScreenSettings.setDisplaySleep(source, minutes: minutes)
+    }
+
+    @objc func openLockScreenSettings() {
+        LockScreenSettings.openSystemSettings()
+    }
+
     static let shared = MenuTarget()
     weak var shelf: ShelfStore?
     var onEditWidgets: (() -> Void)?

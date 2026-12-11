@@ -45,6 +45,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if DebugTools.flag("--org-app-dialog") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [model] in model.useOrganisationApp() }
         }
+        if DebugTools.flag("--dump-lock-menu") {  // prints the Lock Screen submenu to stdout and quits (Debug builds)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                func dump(_ menu: NSMenu, _ depth: Int) {
+                    for item in menu.items where !item.isSeparatorItem {
+                        print(String(repeating: "  ", count: depth) + (item.state == .on ? "✓ " : "") + item.title)
+                        if let sub = item.submenu { dump(sub, depth + 1) }
+                    }
+                }
+                dump(NSMenu(title: "").with(PanelMenu.lockScreenItem()), 0)
+                fflush(stdout)
+                NSApp.terminate(nil)
+            }
+        }
         if let path = DebugTools.argument(after: "--snapshot") {
             let delay = DebugTools.argument(after: "--snapshot-delay").flatMap(Double.init) ?? 1.5
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
@@ -68,4 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
         }
     }
+}
+
+private extension NSMenu {
+    func with(_ item: NSMenuItem) -> NSMenu { addItem(item); return self }
 }

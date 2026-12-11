@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+
+- **Lock Screen settings in the menu.** Right-click the panel and open "Lock Screen" to see the same rows as System Settings: how long until the display turns off on battery and on the power adapter, and when a password is needed after the screen saver or display off. You can change the two display times from the menu. macOS asks for your administrator password each time. The password delay is shown only, because macOS wants your login password to change it. "Change in System Settings…" opens that page. The battery row is hidden on a Mac without a battery.
+
 ## 1.8.2
 
 - **Fixed:** the "Use my organisation's app…" window in 1.8.1 had no boxes to paste the two IDs into. It now shows both, with labels.

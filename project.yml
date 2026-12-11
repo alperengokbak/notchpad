@@ -19,7 +19,7 @@ targets:
       path: Notchpad/Info.plist
       properties:
         CFBundleDisplayName: Notchpad
-        CFBundleShortVersionString: "1.8.2"
+        CFBundleShortVersionString: "1.9.0"
         CFBundleVersion: "17"
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"
