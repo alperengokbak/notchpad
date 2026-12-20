@@ -278,8 +278,7 @@ final class AppModel: ObservableObject {
     var onShelfDragActive: ((Bool) -> Void)?
 
     let calendarReader = CalendarReader()
-    /// Outlook widget sources: a Microsoft sign-in (needs a client ID in the build) or a published calendar link.
-    let outlook = OutlookCalendar()
+    /// The Outlook widget's source: a published calendar link (ICS).
     let outlookLink = OutlookLink()
     /// Today's Outlook meetings for the Outlook widget (not merged into Next).
     @Published private(set) var outlookMeetings: [EventSummary] = []
@@ -1312,13 +1311,10 @@ final class AppModel: ObservableObject {
 
     // MARK: Outlook widget
 
-    private var outlookSignedIn: Bool { if case .connected = outlook.state { true } else { false } }
-    var outlookCanSignIn: Bool { outlook.isAvailable }
-
     /// Fetches today's Outlook meetings at most every 5 minutes, and only while the Outlook widget shows.
     func refreshOutlook(force: Bool = false) {
         guard !Self.isDemo else { return }
-        guard outlookSignedIn || outlookLink.isSet else {
+        guard outlookLink.isSet else {
             outlookStatus = .notSet
             outlookMeetings = []
             return
@@ -1331,25 +1327,12 @@ final class AppModel: ObservableObject {
         if outlookMeetings.isEmpty, case .notSet = outlookStatus { outlookStatus = .loading }
         Task {
             let now = Date()
-            if outlookSignedIn {
-                if let fetched = await outlook.todaysEvents(now: now) {
-                    outlookMeetings = DayEvents.upcoming(fetched, now: now, calendar: .current, limit: 12)
-                    outlookStatus = .ok(now)
-                } else {
-                    if case .needsSignIn = outlook.state {
-                        outlookStatus = .failed("Sign in to Outlook again")
-                    } else {
-                        outlookStatus = .failed("Can't reach Outlook right now")
-                    }
-                }
-            } else {
-                switch await outlookLink.todaysEvents(now: now) {
-                case .success(let fetched):
-                    outlookMeetings = DayEvents.upcoming(fetched, now: now, calendar: .current, limit: 12)
-                    outlookStatus = .ok(now)
-                case .failure(let error):
-                    outlookStatus = .failed(error.message)
-                }
+            switch await outlookLink.todaysEvents(now: now) {
+            case .success(let fetched):
+                outlookMeetings = DayEvents.upcoming(fetched, now: now, calendar: .current, limit: 12)
+                outlookStatus = .ok(now)
+            case .failure(let error):
+                outlookStatus = .failed(error.message)
             }
             outlookFetching = false
             outlookFetchedAt = Date()
@@ -1396,68 +1379,6 @@ final class AppModel: ObservableObject {
         meetingDetails = nil
         showToast("Opening the meeting")
     }
-
-    func connectOutlook() {
-        outlook.connect { [weak self] problem in
-            guard let self else { return }
-            if let problem { return self.showToast(problem) }
-            self.showToast("Outlook connected")
-            self.refreshOutlook(force: true)
-        }
-    }
-
-    /// "Use my organisation's app…": the client ID and directory ID of a Notchpad app registration
-    /// made by her company's IT. Then "Sign in with Microsoft" works with a work account.
-    func useOrganisationApp() {
-        let alert = NSAlert()
-        alert.messageText = "Use your organisation's app"
-        alert.informativeText = "Paste the two IDs your IT team gave you for Notchpad. They come from the app registration in Microsoft Entra (Overview page). Neither is a password."
-        let clientField = NSTextField(string: outlook.orgApp?.clientID ?? "")
-        clientField.placeholderString = "00000000-0000-0000-0000-000000000000"
-        let tenantField = NSTextField(string: outlook.orgApp?.tenant ?? "")
-        tenantField.placeholderString = "00000000-0000-… or example.com"
-        // Plain frames: NSAlert sizes its accessory view from the view's frame, and a stack view
-        // without constraints collapses the fields to nothing (1.8.1 bug).
-        let box = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 82))
-        let clientLabel = NSTextField(labelWithString: "Application (client) ID")
-        let tenantLabel = NSTextField(labelWithString: "Directory (tenant) ID, or your company's domain")
-        for label in [clientLabel, tenantLabel] { label.font = .systemFont(ofSize: 11); label.textColor = .secondaryLabelColor }
-        clientLabel.frame = NSRect(x: 0, y: 66, width: 340, height: 16)
-        clientField.frame = NSRect(x: 0, y: 42, width: 340, height: 22)
-        tenantLabel.frame = NSRect(x: 0, y: 24, width: 340, height: 16)
-        tenantField.frame = NSRect(x: 0, y: 0, width: 340, height: 22)
-        for v in [clientLabel, clientField, tenantLabel, tenantField] { box.addSubview(v) }
-        alert.accessoryView = box
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        if outlook.orgApp != nil { alert.addButton(withTitle: "Remove") }
-        alert.window.initialFirstResponder = clientField
-        NSApp.activate(ignoringOtherApps: true)
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
-            guard Outlook.isClientID(clientField.stringValue) else { return showToast("That client ID doesn't look right") }
-            guard let tenant = Outlook.tenant(from: tenantField.stringValue) else {
-                return showToast("That directory ID doesn't look right")
-            }
-            outlook.setOrgApp(clientID: clientField.stringValue, tenant: tenant)
-            refreshOutlook(force: true)
-            showToast("Saved. Now click \u{201C}Sign in with Microsoft\u{201D}")
-        case .alertThirdButtonReturn:
-            outlook.clearOrgApp()
-            refreshOutlook(force: true)
-            showToast("Organisation app removed")
-        default:
-            break
-        }
-    }
-
-    func disconnectOutlook() {
-        outlook.disconnect()
-        outlookFetchedAt = nil
-        refreshOutlook(force: true)
-        showToast("Outlook disconnected")
-    }
-
 }
 
 /// What the editor over the widgets is showing.

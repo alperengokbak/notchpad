@@ -42,9 +42,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let path = DebugTools.argument(after: "--drop-file") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [model] in model.dropFiles([URL(fileURLWithPath: path)]) }
         }
-        if DebugTools.flag("--org-app-dialog") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [model] in model.useOrganisationApp() }
-        }
         if DebugTools.flag("--dump-lock-menu") {  // prints the Lock Screen submenu to stdout and quits (Debug builds)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 func dump(_ menu: NSMenu, _ depth: Int) {

@@ -2,7 +2,7 @@ import AppKit
 import NotchpadCore
 import SwiftUI
 
-/// Outlook widget: today's meetings from a published Outlook calendar (or a Microsoft sign-in).
+/// Outlook widget: today's meetings from a published Outlook calendar.
 /// Without a calendar it shows its own setup, so nothing has to be configured anywhere else.
 struct OutlookWidgetView: View {
     let inputs: WidgetInputs
@@ -57,17 +57,6 @@ struct OutlookWidgetView: View {
             }
             pill("Paste calendar link", systemImage: "doc.on.clipboard", primary: true, action: inputs.actions.pasteOutlookLink)
                 .help("Copy your Outlook calendar's ICS link first. In Outlook on the web: Settings → Calendar → Shared calendars → Publish a calendar.")
-            if inputs.outlookCanSignIn {
-                pill("Sign in with Microsoft", systemImage: "person.crop.circle", primary: false, action: inputs.actions.connectOutlook)
-            } else if size != .small {
-                Button(action: inputs.actions.useOrganisationApp) {
-                    Text("Work account with no publishing? Use my organisation's app…")
-                        .font(.system(size: 10.5)).underline().foregroundStyle(Color(white: 0.6))
-                        .multilineTextAlignment(.leading)
-                }
-                .buttonStyle(.plain)
-                .help("For full meeting details through a Microsoft sign-in. Needs a Notchpad app registration from your IT team.")
-            }
         }
     }
 
