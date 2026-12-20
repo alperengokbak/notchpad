@@ -230,20 +230,12 @@ extension AppModel {
         if let next = upcoming.first(where: { $0.meetingURL != nil }), let url = next.meetingURL {
             items.append(item("Join \u{201C}\(next.title)\u{201D}") { $0.joinMeeting(url) })
         }
-        if outlookLink.isSet || { if case .connected = outlook.state { true } else { false } }() {
+        if outlookLink.isSet {
             items.append(item("Refresh") { $0.refreshOutlookNow() })
             items.append(item("Open Outlook") { $0.openOutlookWeb() })
         }
         items.append(item(outlookLink.isSet ? "Paste new calendar link" : "Paste calendar link") { $0.pasteOutlookLink() })
         if outlookLink.isSet { items.append(item("Remove calendar link") { $0.removeOutlookLink() }) }
-        items.append(item(outlook.orgApp == nil ? "Use my organisation's app…" : "Organisation app…") { $0.useOrganisationApp() })
-        if !Self.isDemo, outlook.isAvailable {
-            switch outlook.state {
-            case .notConnected: items.append(item("Sign in with Microsoft…") { $0.connectOutlook() })
-            case .needsSignIn: items.append(item("Sign in to Outlook again…") { $0.connectOutlook() })
-            case .connected: items.append(item("Disconnect Microsoft account") { $0.disconnectOutlook() })
-            }
-        }
         return items
     }
 

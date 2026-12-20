@@ -44,8 +44,6 @@ struct WidgetActions {
     var beginNote: () -> Void = {}
     var endNote: () -> Void = {}
     var pasteOutlookLink: () -> Void = {}
-    var connectOutlook: () -> Void = {}
-    var useOrganisationApp: () -> Void = {}
     var showMeeting: (EventSummary) -> Void = { _ in }
     var joinMeeting: (URL) -> Void = { _ in }
 
@@ -96,7 +94,6 @@ struct WidgetInputs {
     /// Outlook widget.
     var outlookMeetings: [EventSummary] = []
     var outlookStatus: OutlookStatus = .notSet
-    var outlookCanSignIn = false
     var shelf: ShelfStore
     var shelfDropTargeted: Bool
     var actions: WidgetActions
@@ -144,8 +141,6 @@ extension AppModel {
         actions.beginNote = { [weak self] in self?.beginNoteEditing() }
         actions.endNote = { [weak self] in self?.endNoteEditing() }
         actions.pasteOutlookLink = { [weak self] in self?.pasteOutlookLink() }
-        actions.connectOutlook = { [weak self] in self?.connectOutlook() }
-        actions.useOrganisationApp = { [weak self] in self?.useOrganisationApp() }
         actions.showMeeting = { [weak self] in self?.showMeeting($0) }
         actions.joinMeeting = { [weak self] in self?.joinMeeting($0) }
         var inputs = WidgetInputs(music: music, musicAppName: musicSource.appName, artwork: artwork, now: clock,
@@ -174,7 +169,6 @@ extension AppModel {
         inputs.editingNote = editingNote
         inputs.outlookMeetings = outlookMeetings
         inputs.outlookStatus = outlookStatus
-        inputs.outlookCanSignIn = outlookCanSignIn
         return inputs
     }
 }

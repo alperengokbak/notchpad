@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+
+- **Microsoft sign-in removed.** The Outlook widget reads your published calendar link and nothing else. "Use my organisation's app…" and "Sign in with Microsoft" are gone, together with the code behind them. If you signed in with an older version, that sign-in is no longer used, and you can delete "Notchpad Outlook sign-in" in Keychain Access.
+
 ## 1.9.0
 
 - **Lock Screen settings in the menu.** Right-click the panel and open "Lock Screen" to see the same rows as System Settings: how long until the display turns off on battery and on the power adapter, and when a password is needed after the screen saver or display off. You can change the two display times from the menu. macOS asks for your administrator password each time. The password delay is shown only, because macOS wants your login password to change it. "Change in System Settings…" opens that page. The battery row is hidden on a Mac without a battery.
