@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.1
+
+I went through all of Notchpad's code looking for security problems. These are the fixes.
+
+- **Safer if you build it yourself.** An app made with `scripts/build.sh` let other programs on the same Mac attach to it and use its permissions, such as Calendar and Camera. Release builds no longer allow that, and test builds now count as a separate app. The downloads on GitHub and Homebrew never had this problem.
+- **Calendar links can't slow Notchpad down.** One badly made event in a published calendar could keep the Outlook widget busy for a long time. Notchpad now reads it at once, and it stops if a calendar is larger than 10 MB or takes more than 10 seconds.
+- **Clipboard history.** When you remove the Clipboard widget, Notchpad asks if you also want to delete the copies it saved. It also skips copies made in more password managers, including Dashlane, LastPass, Proton Pass, NordPass, Enpass and Strongbox.
+- **Smaller changes.** Join always uses a secure (https) link, song covers from Spotify are only downloaded over https, and "Add new screenshots to the shelf" only takes pictures, PDFs and screen recordings.
+
 ## 1.10.0
 
 - **Microsoft sign-in removed.** The Outlook widget reads your published calendar link and nothing else. "Use my organisation's app…" and "Sign in with Microsoft" are gone, together with the code behind them. If you signed in with an older version, that sign-in is no longer used, and you can delete "Notchpad Outlook sign-in" in Keychain Access.

@@ -19,8 +19,8 @@ targets:
       path: Notchpad/Info.plist
       properties:
         CFBundleDisplayName: Notchpad
-        CFBundleShortVersionString: "1.10.0"
-        CFBundleVersion: "18"
+        CFBundleShortVersionString: "1.10.1"
+        CFBundleVersion: "19"
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"
         NSAppleEventsUsageDescription: Notchpad shows and controls the song playing in Apple Music or Spotify, and saves your Quick note to Apple Notes when you ask it to.
@@ -43,6 +43,13 @@ targets:
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         GENERATE_INFOPLIST_FILE: NO
         COMBINE_HIDPI_IMAGES: YES
+      configs:
+        Debug:
+          # An app of its own to macOS: the test flags in Debug builds never get the real app's permissions.
+          PRODUCT_BUNDLE_IDENTIFIER: com.alperengokbak.notchpad.debug
+        Release:
+          # Without this Xcode adds get-task-allow, which lets any program attach to Notchpad.
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 schemes:
   Notchpad:
     build:

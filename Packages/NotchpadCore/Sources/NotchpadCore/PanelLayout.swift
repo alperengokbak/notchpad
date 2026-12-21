@@ -104,6 +104,9 @@ public struct PanelLayout: Codable, Equatable, Sendable {
 
     // MARK: Widgets
 
+    /// Whether any tab has this widget.
+    public func contains(_ kind: WidgetKind) -> Bool { firstTab(containing: kind) != nil }
+
     public func canAdd(_ kind: WidgetKind, size: WidgetSize, toTab id: UUID) -> AddCheck {
         guard let tab = tab(id) else { return .noRoom }
         if tab.widgets.contains(where: { $0.kind == kind }) { return .alreadyOnTab }
