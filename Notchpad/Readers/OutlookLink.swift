@@ -38,29 +38,42 @@ final class OutlookLink {
         guard let url else { return .failure(.notSet) }
         var request = URLRequest(url: url, timeoutInterval: 30)
         request.setValue("text/calendar", forHTTPHeaderField: "Accept")
-        guard let (data, response) = try? await URLSession.shared.data(for: request) else { return .failure(.offline) }
+        let data: Data, response: URLResponse
+        do {
+            (data, response) = try await LimitedDownload.data(for: request, limit: ICSCalendar.maxBytes)
+        } catch LimitedDownload.Failure.tooLarge {
+            return .failure(.tooBig)
+        } catch {
+            return .failure(.offline)
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        let text = String(decoding: data, as: UTF8.self)
-        guard status == 200, ICSCalendar.looksLikeCalendar(text) else {
+        guard status == 200 else {
             DebugTools.log("outlook link: HTTP \(status), \(data.count) bytes")
             return .failure(.linkStopped)
         }
         let calendar = Calendar.current
-        let events = await Task.detached(priority: .utility) {
-            ICSCalendar.events(in: text, now: now, calendar: calendar)
-        }.value
-        return .success(events)
+        do {
+            return .success(try await Task.detached(priority: .utility) {
+                try ICSCalendar.read(data, now: now, calendar: calendar)
+            }.value)
+        } catch ICSCalendar.ReadError.notACalendar {
+            return .failure(.linkStopped)
+        } catch {
+            DebugTools.log("outlook link: refused (\(error))")
+            return .failure(.tooBig)
+        }
     }
 }
 
 enum OutlookLinkError: Error {
-    case notSet, offline, linkStopped
+    case notSet, offline, linkStopped, tooBig
 
     var message: String {
         switch self {
         case .notSet: "No calendar link"
         case .offline: "Can't reach Outlook right now"
         case .linkStopped: "This calendar link stopped working. Publish it again and paste the new link."
+        case .tooBig: "This calendar is too big for Notchpad to read"
         }
     }
 }

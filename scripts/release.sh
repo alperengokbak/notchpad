@@ -23,6 +23,9 @@ if [[ "$FLAGS" != *runtime* ]]; then
   echo "STOP: Hardened Runtime is not on ($FLAGS)"; exit 1
 fi
 
+ENTITLEMENTS=$(codesign -d --entitlements - "$OUT/Notchpad.app" 2>&1)
+if [[ "$ENTITLEMENTS" == *get-task-allow* ]]; then echo "STOP: the app has get-task-allow"; exit 1; fi
+
 # Privacy checks.
 if grep -rl --binary-files=text "/Users/" "$OUT/Notchpad.app" >/dev/null; then
   echo "STOP: the app contains a /Users/ path:"; grep -rl --binary-files=text "/Users/" "$OUT/Notchpad.app"; exit 1

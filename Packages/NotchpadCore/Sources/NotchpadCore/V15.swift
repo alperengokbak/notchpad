@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 // MARK: World clock
 
@@ -115,5 +116,16 @@ extension FocusTimer {
     /// Minutes actually focused when a session of `planned` seconds stops with `remaining` left (rounded down).
     public static func focusedMinutes(planned: TimeInterval, remaining: TimeInterval) -> Int {
         Int(max(0, planned - remaining) / 60)
+    }
+}
+
+// MARK: Screenshots on the shelf
+
+public enum ScreenshotFile {
+    /// Screenshots are pictures, PDFs or recordings. Any file can carry macOS's "is a screenshot" mark
+    /// (also one from a zip), so a script or an app with that mark is left out.
+    public static func accepts(path: String) -> Bool {
+        guard let type = UTType(filenameExtension: (path as NSString).pathExtension) else { return false }
+        return [UTType.image, .pdf, .movie].contains { type.conforms(to: $0) }
     }
 }

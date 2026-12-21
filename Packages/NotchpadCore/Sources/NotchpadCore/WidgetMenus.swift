@@ -24,11 +24,27 @@ public enum MeetingLink {
             for match in detector.matches(in: text, range: range) {
                 guard let url = match.url, url.scheme == "https" || url.scheme == "http",
                       let host = url.host?.lowercased() else { continue }
-                if hosts.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return url }
+                if hosts.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return https(url) }
             }
         }
         return nil
     }
+
+    /// Meeting services all use https; an http link (or a bare "zoom.us/j/1") is opened that way too.
+    private static func https(_ url: URL) -> URL? {
+        guard url.scheme != "https", var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        c.scheme = "https"
+        return c.url
+    }
+}
+
+/// The song cover's web address, as the Spotify app gives it.
+public enum CoverLink {
+    /// The largest cover Notchpad downloads.
+    public static let maxBytes = 10_000_000
+
+    /// Only a normal https address: never a file on this Mac.
+    public static func isAllowed(_ url: URL) -> Bool { url.scheme?.lowercased() == "https" && url.host != nil }
 }
 
 /// Shareable links for the song playing.

@@ -102,6 +102,11 @@ public struct ClipboardHistory: Equatable, Sendable {
     public static let passwordManagers: Set<String> = [
         "com.1password.1password", "com.agilebits.onepassword7", "com.bitwarden.desktop",
         "org.keepassxc.keepassxc", "com.apple.Passwords", "com.apple.keychainaccess",
+        "com.dashlane.dashlanephonefinal", "com.lastpass.LastPass", "com.lastpass.lastpassmacdesktop",
+        "me.proton.pass.electron", "com.nordsec.nordpass", "in.sinew.Enpass-Desktop", "com.keepersecurity.passwordmanager",
+        "com.markmcguill.strongbox", "com.markmcguill.strongbox.pro", "com.markmcguill.strongbox.mac",
+        "com.markmcguill.strongbox.graphene", "com.keepassium.ios", "com.keepassium.ios.pro",
+        "com.sibersystems.RoboFormMac",
     ]
 
     /// Also skips anything copied while a password manager is the app in front.

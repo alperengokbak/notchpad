@@ -46,6 +46,7 @@ final class AppModel: ObservableObject {
     func beginEditing() {
         guard !isEditing else { return }
         isEditing = true
+        hadClipboardWidget = layout.contains(.clipboard)
         DebugTools.log("editing: on")
         onEditingChanged?(true)
     }
@@ -56,6 +57,21 @@ final class AppModel: ObservableObject {
         showGallery = false
         DebugTools.log("editing: off")
         onEditingChanged?(false)
+        if hadClipboardWidget && !layout.contains(.clipboard) { offerToClearClipboard() }
+    }
+
+    private var hadClipboardWidget = false
+
+    /// The Clipboard widget was removed: nothing new is saved, but the old copies are still on disk. Ask once.
+    private func offerToClearClipboard() {
+        guard !Self.isDemo, !clipboard.history.entries.isEmpty else { return }
+        let alert = NSAlert()
+        alert.messageText = "Delete the clipboard history too?"
+        alert.informativeText = "You removed the Clipboard widget. The things you copied before are still saved on this Mac."
+        alert.addButton(withTitle: "Delete")
+        alert.addButton(withTitle: "Keep")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { clipboard.clear() }
     }
 
     var selectedTabID: UUID {
@@ -702,7 +718,9 @@ final class AppModel: ObservableObject {
             let needsArtwork = cache.needsFetch(for: track?.title)
             // Apple Music hands over the image; Spotify gives a web address to download it from.
             let data = needsArtwork
-                ? (controller.fetchArtwork() ?? controller.fetchArtworkURL().flatMap { try? Data(contentsOf: $0) })
+                ? (controller.fetchArtwork() ?? controller.fetchArtworkURL().flatMap {
+                    CoverLink.isAllowed($0) ? LimitedDownload.waitForData(from: $0, limit: CoverLink.maxBytes) : nil
+                })
                 : nil
             DispatchQueue.main.async {
                 guard let self, controller.source == self.musicSource else { return }
@@ -964,7 +982,7 @@ final class AppModel: ObservableObject {
     /// The clipboard is watched only while a Clipboard widget is on one of his tabs; never in demo runs.
     func updateClipboardWatching() {
         let allowed = !Self.isDemo || DebugTools.flag("--watch-clipboard") // tests only, never saved
-        let wanted = allowed && !clipboardPaused && layout.tabs.contains { $0.widgets.contains { $0.kind == .clipboard } }
+        let wanted = allowed && !clipboardPaused && layout.contains(.clipboard)
         if wanted { clipboard.start() } else if clipboard.isRunning { clipboard.stop() }
     }
 

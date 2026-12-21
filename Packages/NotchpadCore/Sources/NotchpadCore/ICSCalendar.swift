@@ -23,11 +23,34 @@ public enum ICSCalendar {
         text.prefix(512).contains("BEGIN:VCALENDAR")
     }
 
+    // MARK: Limits
+
+    /// The largest calendar file Notchpad reads. A busy published calendar is well below this.
+    public static let maxBytes = 10_000_000
+
+    public enum ReadError: Error, Equatable { case tooLarge, tookTooLong, notACalendar }
+
+    /// Reads a downloaded calendar. Someone else may have written it, so its size and the time spent on it are limited.
+    public static func read(_ data: Data, now: Date, calendar: Calendar, timeLimit: TimeInterval = 10) throws -> [EventSummary] {
+        guard data.count <= maxBytes else { throw ReadError.tooLarge }
+        let text = String(decoding: data, as: UTF8.self)
+        guard looksLikeCalendar(text) else { throw ReadError.notACalendar }
+        return try events(in: text, now: now, calendar: calendar, deadline: Date().addingTimeInterval(timeLimit))
+    }
+
+    private static func check(_ deadline: Date?) throws {
+        if let deadline, Date() > deadline { throw ReadError.tookTooLong }
+    }
+
     // MARK: Today's events
 
     /// Timed and all-day events that touch the local day containing `now`, earliest first.
     public static func events(in text: String, now: Date, calendar: Calendar) -> [EventSummary] {
-        let parsed = parse(text, local: calendar.timeZone)
+        (try? events(in: text, now: now, calendar: calendar, deadline: nil)) ?? [] // without a deadline it never throws
+    }
+
+    private static func events(in text: String, now: Date, calendar: Calendar, deadline: Date?) throws -> [EventSummary] {
+        let parsed = try parse(text, local: calendar.timeZone, deadline: deadline)
         let dayStart = calendar.startOfDay(for: now)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart)!
         // Occurrences moved or changed one by one: the master must skip them.
@@ -36,6 +59,7 @@ public enum ICSCalendar {
 
         var out: [EventSummary] = []
         for e in parsed.events where !e.cancelled {
+            try check(deadline)
             for start in occurrences(of: e, from: dayStart, to: dayEnd, local: calendar)
             where e.recurrenceID != nil || !moved.contains(key(e.uid, start)) {
                 let end = start.addingTimeInterval(e.duration)
@@ -75,13 +99,14 @@ public enum ICSCalendar {
         var value: String
     }
 
-    static func parse(_ text: String, local: TimeZone) -> Parsed {
+    static func parse(_ text: String, local: TimeZone, deadline: Date? = nil) throws -> Parsed {
         let lines = unfold(text)
         // Time zones first: Outlook names them ("GMT Standard Time") and defines them in VTIMEZONE blocks.
         var zoneOffsets: [String: Int] = [:]
         var currentZone: String?
         var inStandard = false
-        for line in lines {
+        for (i, line) in lines.enumerated() {
+            if i % 1000 == 0 { try check(deadline) }
             guard let p = property(line) else { continue }
             switch (p.name, p.value.uppercased()) {
             case ("BEGIN", "VTIMEZONE"): currentZone = nil
@@ -103,7 +128,8 @@ public enum ICSCalendar {
         var end: (Date, Bool)?
         var duration: TimeInterval?
         var nested = 0 // VALARM and friends inside a VEVENT
-        for line in lines {
+        for (i, line) in lines.enumerated() {
+            if i % 1000 == 0 { try check(deadline) }
             guard let p = property(line) else { continue }
             if p.name == "BEGIN" {
                 if p.value.uppercased() == "VEVENT" { current = Event(); end = nil; duration = nil; nested = 0 }
@@ -331,6 +357,9 @@ public enum ICSCalendar {
         var bySetPos: [Int] = []
         var weekStart = 2
 
+        /// Real rules list a handful of days; a made-up file could list millions.
+        static let maxListed = 100
+
         static let weekdays = ["SU": 1, "MO": 2, "TU": 3, "WE": 4, "TH": 5, "FR": 6, "SA": 7]
 
         init?(_ text: String) {
@@ -344,17 +373,20 @@ public enum ICSCalendar {
             interval = max(1, Int(parts["INTERVAL"] ?? "") ?? 1)
             until = parts["UNTIL"]
             count = parts["COUNT"].flatMap { Int($0) }
-            byDay = (parts["BYDAY"] ?? "").split(separator: ",").compactMap { item in
+            byDay = (parts["BYDAY"] ?? "").split(separator: ",").prefix(Self.maxListed).compactMap { item in
                 let s = String(item).uppercased()
                 guard s.count >= 2, let wd = Self.weekdays[String(s.suffix(2))] else { return nil }
                 return (Int(s.dropLast(2)) ?? 0, wd)
             }
-            byMonthDay = (parts["BYMONTHDAY"] ?? "").split(separator: ",").compactMap { Int($0) }
-            byMonth = (parts["BYMONTH"] ?? "").split(separator: ",").compactMap { Int($0) }
-            bySetPos = (parts["BYSETPOS"] ?? "").split(separator: ",").compactMap { Int($0) }
+            byMonthDay = (parts["BYMONTHDAY"] ?? "").split(separator: ",").prefix(Self.maxListed).compactMap { Int($0) }
+            byMonth = (parts["BYMONTH"] ?? "").split(separator: ",").prefix(Self.maxListed).compactMap { Int($0) }
+            bySetPos = (parts["BYSETPOS"] ?? "").split(separator: ",").prefix(Self.maxListed).compactMap { Int($0) }
             weekStart = parts["WKST"].flatMap { Self.weekdays[$0.uppercased()] } ?? 2
         }
     }
+
+    /// A repeating event longer than this only counts for its last 31 days, so a made-up file can't ask for years of days.
+    static let longestRepeating: TimeInterval = 31 * 86_400
 
     /// Starts of the event's occurrences that could overlap [from, to).
     static func occurrences(of e: Event, from: Date, to: Date, local: Calendar) -> [Date] {
@@ -368,18 +400,23 @@ public enum ICSCalendar {
             return t.1 ? cal.date(byAdding: .day, value: 1, to: t.0)!.addingTimeInterval(-1) : t.0
         }
         // Candidate days in the event's own time zone around the local day (time zones can shift the date).
-        let startDay = cal.startOfDay(for: from.addingTimeInterval(-max(e.duration, 0) - 86_400))
+        let startDay = cal.startOfDay(for: from.addingTimeInterval(-min(max(e.duration, 0), longestRepeating) - 86_400))
         var out: [Date] = []
+        var position: Int? // for COUNT: which occurrence `day` is. Worked out once, then counted on.
         var day = startDay
         while day < to.addingTimeInterval(86_400) {
             defer { day = cal.date(byAdding: .day, value: 1, to: day)! }
             guard day >= firstDay, matches(rule, day: day, first: firstDay, cal: cal) else { continue }
+            if let count = rule.count {
+                let n = position.map { $0 + 1 } ?? index(of: day, rule: rule, first: firstDay, cal: cal)
+                position = n
+                if n > count { break }
+            }
             var c = cal.dateComponents([.year, .month, .day], from: day)
             c.hour = first.hour; c.minute = first.minute; c.second = first.second
             guard let start = cal.date(from: c) else { continue }
             if let until, start > until { continue }
             if e.exdates.contains(where: { abs($0.timeIntervalSince(start)) < 1 }) { continue }
-            if let count = rule.count, index(of: day, rule: rule, first: firstDay, cal: cal) > count { continue }
             out.append(start)
         }
         return out
@@ -387,6 +424,9 @@ public enum ICSCalendar {
 
     /// 1-based position of `day` among the occurrences (for COUNT). Walks day by day, at most ten years.
     static func index(of day: Date, rule: Rule, first: Date, cal: Calendar) -> Int {
+        if rule.freq == .daily, rule.byDay.isEmpty, rule.byMonthDay.isEmpty, rule.byMonth.isEmpty {
+            return (cal.dateComponents([.day], from: first, to: day).day ?? 0) / rule.interval + 1
+        }
         var n = 0
         var d = first
         var steps = 0

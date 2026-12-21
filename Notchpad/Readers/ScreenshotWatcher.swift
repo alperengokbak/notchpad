@@ -1,4 +1,5 @@
 import Foundation
+import NotchpadCore
 
 /// Spots new screenshots (macOS marks them with kMDItemIsScreenCapture), wherever they're saved.
 /// A live Spotlight query; runs only while "Add new screenshots to the shelf" is on.
@@ -18,7 +19,8 @@ final class ScreenshotWatcher {
         query = q
         observer = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidUpdate, object: q, queue: .main) { [weak self] note in
             let added = (note.userInfo?[NSMetadataQueryUpdateAddedItemsKey] as? [NSMetadataItem]) ?? []
-            let urls = added.compactMap { ($0.value(forAttribute: NSMetadataItemPathKey) as? String).map(URL.init(fileURLWithPath:)) }
+            let urls = added.compactMap { ($0.value(forAttribute: NSMetadataItemPathKey) as? String) }
+                .filter(ScreenshotFile.accepts(path:)).map(URL.init(fileURLWithPath:))
             MainActor.assumeIsolated {
                 guard !urls.isEmpty else { return }
                 DebugTools.log("screenshots: \(urls.count) new")

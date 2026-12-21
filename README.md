@@ -20,7 +20,7 @@ Update later with `brew upgrade --cask notchpad`. The first time you open it, do
 
 Or download the zip:
 
-1. Download **Notchpad-1.10.0.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
+1. Download **Notchpad-1.10.1.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
 2. Double-click the zip, then drag **Notchpad.app** into your Applications folder.
 3. Open it. macOS says it can't check the app, because it isn't notarised by Apple. Go to **System Settings → Privacy & Security**, scroll down and click **"Open Anyway"**. You only do this once.
 
@@ -30,13 +30,18 @@ When you install a newer version, macOS may ask for the permissions again (Calen
 
 If you'd rather build it yourself, see [Build](#build).
 
+## What's new in 1.10.1
+
+I went through all of Notchpad's code looking for security problems. These are the fixes.
+
+- **Safer if you build it yourself.** An app made with `scripts/build.sh` let other programs on the same Mac attach to it and use its permissions, such as Calendar and Camera. Release builds no longer allow that, and test builds now count as a separate app. The downloads on GitHub and Homebrew never had this problem.
+- **Calendar links can't slow Notchpad down.** One badly made event in a published calendar could keep the Outlook widget busy for a long time. Notchpad now reads it at once, and it stops if a calendar is larger than 10 MB or takes more than 10 seconds.
+- **Clipboard history.** When you remove the Clipboard widget, Notchpad asks if you also want to delete the copies it saved. It also skips copies made in more password managers, including Dashlane, LastPass, Proton Pass, NordPass, Enpass and Strongbox.
+- **Smaller changes.** Join always uses a secure (https) link, song covers from Spotify are only downloaded over https, and "Add new screenshots to the shelf" only takes pictures, PDFs and screen recordings.
+
 ## What's new in 1.10.0
 
 - **Microsoft sign-in removed.** The Outlook widget reads your published calendar link and nothing else. "Use my organisation's app…" and "Sign in with Microsoft" are gone, together with the code behind them. If you signed in with an older version, that sign-in is no longer used, and you can delete "Notchpad Outlook sign-in" in Keychain Access.
-
-## What's new in 1.9.0
-
-- **Lock Screen settings in the menu.** Right-click the panel and open "Lock Screen" to see the same rows as System Settings: how long until the display turns off on battery and on the power adapter, and when a password is needed after the screen saver or display off. You can change the two display times from the menu. macOS asks for your administrator password each time. The password delay is shown only, because macOS wants your login password to change it. "Change in System Settings…" opens that page. The battery row is hidden on a Mac without a battery.
 
 ## What's in the panel
 
@@ -50,7 +55,7 @@ If you'd rather build it yourself, see [Build](#build).
 - **Tailscale:** your Tailscale status, a Connect/Disconnect button and your devices. Click a device to copy its Tailscale IP. It uses the command line tool inside the Tailscale app, so it only works if Tailscale is installed. If the Tailscale app isn't running when you click Connect, Notchpad starts it first. It checks every 5 seconds, and only while the Tailscale widget is on screen.
 - **Shortcuts:** one-click icons for the apps, shortcuts and folders you use most. Click the Add tile (always right after the last icon) and choose App…, Shortcut (any shortcut you made in the Shortcuts app) or Folder…. The folder picker opens in CloudStorage, where Google Drive for desktop keeps "My Drive". Click an icon to open the app, run the shortcut, or open the folder in Finder. Drop files on a folder icon to copy them into it; the originals stay where they were. Hover an icon to remove it, or drag it onto another icon to change the order. Bigger sizes show the icons' names.
 - **Mirror:** your camera as a mirror, to check how you look before a call. The camera only turns on when you click the widget, and it turns off when you click again, close the panel or switch tabs.
-- **Clipboard:** the last 30 things you copied (text, links and pictures). Click one to copy it again, hover it to remove it, or click Clear. Notchpad only watches the clipboard while this widget is on one of your tabs, and it skips anything a password manager marks as secret. Text is kept on your Mac between restarts; pictures only until you quit Notchpad.
+- **Clipboard:** the last 30 things you copied (text, links and pictures). Click one to copy it again, hover it to remove it, or click Clear. Notchpad only watches the clipboard while this widget is on one of your tabs, and it skips anything a password manager marks as secret. Text is kept on your Mac between restarts; pictures only until you quit Notchpad. If you remove the widget, Notchpad asks whether to delete that history too.
 - **Recent files:** the files you opened in the last week, newest first, found with Spotlight. Click one to open it, drag it out into another app, or hover it and click the magnifying glass to show it in Finder.
 - **World clock:** the time in the cities you choose, with how far ahead or behind they are (+3 h) and "Tomorrow" when it's already past midnight there. It starts with your own city; click + to add more from a menu grouped by region, and hover a city to remove it.
 - **Quick note:** click it and type a short note, like a phone number or an idea in a lecture. Click elsewhere, press Esc or click Done to finish. It's saved as you type and stays until you click Clear.
@@ -131,7 +136,7 @@ scripts/build.sh
 open build/Build/Products/Debug/Notchpad.app
 ```
 
-`scripts/build.sh` signs the app with your "Apple Development" certificate if you have one (Xcode creates it when you sign in with your Apple ID). Otherwise it signs the app for your Mac only. With the certificate, macOS remembers the permissions between builds. Without it, it may ask again after each build.
+`scripts/build.sh` signs the app with your "Apple Development" certificate if you have one (Xcode creates it when you sign in with your Apple ID). Otherwise it signs the app for your Mac only. With the certificate, macOS remembers the permissions between builds. This Debug build has its own app ID, so it asks for its own permissions. Without it, it may ask again after each build.
 
 To run the tests: `swift test --package-path Packages/NotchpadCore`
 
