@@ -21,7 +21,7 @@ struct QuickNoteView: View {
                 }
             }
             if inputs.editingNote {
-                TextEditor(text: Binding(get: { inputs.quickNote }, set: { inputs.actions.setQuickNote($0) }))
+                NoteEditor(note: inputs.quickNote, save: inputs.actions.setQuickNote)
                     .font(.system(size: 12))
                     .scrollContentBackground(.hidden)
                     .padding(4)
@@ -40,5 +40,26 @@ struct QuickNoteView: View {
                     .help("Click to edit")
             }
         }
+    }
+}
+
+/// The text box. It keeps the text itself while he types and saves every change. Reading the text back from
+/// `inputs` doesn't work: that is a copy from the last redraw, one letter behind, so the box would put the
+/// old text back and move the cursor to the end.
+private struct NoteEditor: View {
+    let save: (String) -> Void
+    @State private var text: String
+
+    init(note: String, save: @escaping (String) -> Void) {
+        self.save = save
+        _text = State(initialValue: note)
+    }
+
+    var body: some View {
+        TextEditor(text: Binding(get: { text }, set: { new in
+            guard new != text else { return }
+            text = new
+            save(new)
+        }))
     }
 }
