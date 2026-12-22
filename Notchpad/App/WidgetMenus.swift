@@ -345,7 +345,10 @@ extension AppModel {
         alert.addButton(withTitle: "Clear")
         alert.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn { quickNote = "" }
+        if alert.runModal() == .alertFirstButtonReturn {
+            endNoteEditing() // the open text box keeps its own text, so close it first
+            quickNote = ""
+        }
     }
 
     // MARK: Helpers

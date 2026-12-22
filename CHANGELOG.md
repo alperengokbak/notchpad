@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.2
+
+- **Quick note.** When you went back to an earlier line and typed, the cursor jumped to the end of the note after one letter and the rest of your typing landed there. It now stays where you're typing.
+
 ## 1.10.1
 
 I went through all of Notchpad's code looking for security problems. These are the fixes.

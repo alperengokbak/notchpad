@@ -20,7 +20,7 @@ Update later with `brew upgrade --cask notchpad`. The first time you open it, do
 
 Or download the zip:
 
-1. Download **Notchpad-1.10.1.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
+1. Download **Notchpad-1.10.2.zip** from the [latest release](https://github.com/alperengokbak/notchpad/releases/latest).
 2. Double-click the zip, then drag **Notchpad.app** into your Applications folder.
 3. Open it. macOS says it can't check the app, because it isn't notarised by Apple. Go to **System Settings → Privacy & Security**, scroll down and click **"Open Anyway"**. You only do this once.
 
@@ -29,6 +29,10 @@ Notchpad has no Dock icon and no menu bar icon. Move the mouse onto the notch to
 When you install a newer version, macOS may ask for the permissions again (Calendar, Reminders, Music). That's because the download isn't signed with a paid Apple developer certificate.
 
 If you'd rather build it yourself, see [Build](#build).
+
+## What's new in 1.10.2
+
+- **Quick note.** When you went back to an earlier line and typed, the cursor jumped to the end of the note after one letter and the rest of your typing landed there. It now stays where you're typing.
 
 ## What's new in 1.10.1
 
