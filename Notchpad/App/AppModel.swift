@@ -93,9 +93,11 @@ final class AppModel: ObservableObject {
     private var activeSources: Set<DataSource> = []
     @Published var focus = FocusTimer()
     @Published var mic = MicActivity()
-    /// The Mac's output volume, for the Music widget's volume bar. Followed only while a Music widget shows.
+    /// The player's own volume, for the Music widget's volume bar. Followed only while a Music widget shows.
     @Published var volume: VolumeLevel = AppModel.isDemo ? VolumeLevel(volume: 0.6, muted: false) : .unavailable
-    let systemVolume = SystemVolume()
+    private var volumeToSend: Int?
+    private var volumeSending = false
+    private var volumeTouched = Date.distantPast
     /// The microphone indicator is switched off for now: no menu item, no CoreAudio listeners.
     /// Set to true to bring it back (people then turn it on again from the right-click menu).
     static let micIndicatorAvailable = false
@@ -384,7 +386,6 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.runUpdateCheck(manual: false) }
         }
         powerMonitor.onChange = { [weak self] state in self?.powerChanged(state) }
-        systemVolume.onChange = { [weak self] level in self?.volume = level }
         lastPower = PowerMonitor.read()
         if showChargingAnimation && !Self.isDemo { powerMonitor.start() }
         if DebugTools.flag("--charging-demo") { chargingPercent = 76; chargingShown = true }
@@ -418,6 +419,7 @@ final class AppModel: ObservableObject {
         shelf.refresh()
         clock = Date()
         every(1) { $0.clock = Date() }
+        every(2) { if $0.neededSources.contains(.music) { $0.refreshVolume() } }
         every(60) {
             if $0.neededSources.contains(.calendar) { $0.refreshEvents() }
             if $0.neededSources.contains(.recentFiles) { $0.refreshRecentFiles() }
@@ -464,7 +466,6 @@ final class AppModel: ObservableObject {
         }
         if newlyNeeded.contains(.music) { refreshMusic(); refreshMusicMenuState() }
         if newlyNeeded.contains(.outlook) { refreshOutlook() }
-        updateVolumeWatching(needed.contains(.music))
         if newlyNeeded.contains(.recentFiles) { refreshRecentFiles() }
         updateTailscaleRefresh()
     }
@@ -573,10 +574,22 @@ final class AppModel: ObservableObject {
 
     // MARK: Music
 
-    /// Listens to the output volume while a Music widget is on screen; stops otherwise. Demo never touches it.
-    private func updateVolumeWatching(_ showing: Bool) {
+    /// Asks the player for its volume. Neither app tells when it changes, so this runs every 2 seconds
+    /// while a Music widget is on screen. A hand on the bar wins over an old answer.
+    func refreshVolume() {
         guard !Self.isDemo else { return }
-        if showing { systemVolume.start() } else { systemVolume.stop() }
+        guard isMusicRunning else { return volume = .unavailable }
+        let controller = musicController
+        let asked = Date()
+        musicQueue.async { [weak self] in
+            let percent = controller.fetchVolume()
+            DispatchQueue.main.async {
+                guard let self, controller.source == self.musicSource, !self.volumeSending,
+                      self.volumeTouched < asked else { return }
+                let level = self.volume.following(playerPercent: percent)
+                if level != self.volume { self.volume = level }
+            }
+        }
     }
 
     /// Dragging or clicking the volume bar.
@@ -594,7 +607,22 @@ final class AppModel: ObservableObject {
         volume = level
         DebugTools.log("volume: \(Int((level.volume * 100).rounded()))%\(level.muted ? " muted" : "")")
         guard !Self.isDemo else { return }
-        systemVolume.set(level)
+        volumeTouched = Date()
+        volumeToSend = level.playerPercent
+        if !volumeSending { sendVolume() }
+    }
+
+    /// One message at a time, always with the newest value, so fast dragging never piles up.
+    /// Music silently drops a volume that comes less than about 0.1 s after the last one, hence the pause.
+    private func sendVolume() {
+        guard let percent = volumeToSend else { return volumeSending = false }
+        volumeToSend = nil
+        volumeSending = true
+        let controller = musicController
+        musicQueue.async { [weak self] in
+            controller.setVolume(percent)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self?.volumeTouched = Date(); self?.sendVolume() }
+        }
     }
 
     func sendMusic(_ command: MusicCommand) {
@@ -656,6 +684,9 @@ final class AppModel: ObservableObject {
         artwork = nil
         coverCache.stored(for: nil)
         music = isMusicRunning ? .idle : .notRunning
+        volume = .unavailable
+        volumeToSend = nil
+        if neededSources.contains(.music) { refreshVolume() }
         DebugTools.log("music source: \(next.rawValue)")
     }
 
@@ -695,7 +726,7 @@ final class AppModel: ObservableObject {
                     self.followPlayer()
                     guard source == self.musicSource else { return }
                     self.music = launched ? .idle : .notRunning
-                    if !launched { self.artwork = nil; self.coverCache.stored(for: nil) }
+                    if !launched { self.artwork = nil; self.coverCache.stored(for: nil); self.volume = .unavailable }
                 }
             }
         }
@@ -704,6 +735,7 @@ final class AppModel: ObservableObject {
     /// Asks Music for the current track, position and artwork. Never launches Music.
     private func refreshMusic() {
         guard !Self.isDemo else { return }
+        refreshVolume()
         guard isMusicRunning else {
             music = .notRunning
             artwork = nil

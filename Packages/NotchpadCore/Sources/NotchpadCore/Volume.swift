@@ -1,17 +1,29 @@
 import Foundation
 
-/// The Mac's output volume as the Music widget's volume bar shows it.
+/// The volume of the music player (Apple Music or Spotify) as the Music widget's volume bar shows it.
+/// The Mac's own volume is never touched.
 public struct VolumeLevel: Equatable, Sendable {
     /// 0…1.
     public var volume: Double
     public var muted: Bool
-    /// False when the output has no volume of its own (some HDMI displays, digital outputs).
+    /// False while the player is closed.
     public var settable: Bool
 
     public init(volume: Double, muted: Bool, settable: Bool = true) {
         self.volume = min(max(volume, 0), 1)
         self.muted = muted
         self.settable = settable
+    }
+
+    /// What the player is set to: 0…100. Neither app has a mute of its own that both share, so muted is 0.
+    public var playerPercent: Int { muted ? 0 : Int((volume * 100).rounded()) }
+
+    /// The level after asking the player. While muted here, the player answers 0: the old volume is
+    /// kept, so the speaker brings it back. Nil means the player is closed.
+    public func following(playerPercent: Int?) -> VolumeLevel {
+        guard let playerPercent else { return .unavailable }
+        if playerPercent == 0 && muted && settable { return self }
+        return VolumeLevel(volume: Double(playerPercent) / 100, muted: false)
     }
 
     public static let unavailable = VolumeLevel(volume: 0, muted: false, settable: false)

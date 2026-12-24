@@ -56,7 +56,7 @@ struct WidgetInputs {
     var music: MusicState
     /// "Music" or "Spotify", for the "Open …" button.
     var musicAppName: String
-    /// The Mac's output volume (the Music widget's volume bar).
+    /// The player's own volume (the Music widget's volume bar).
     var volume = VolumeLevel(volume: 0.6, muted: false)
     var artwork: NSImage?
     var now: Date

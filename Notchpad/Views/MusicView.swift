@@ -15,7 +15,7 @@ struct MusicView: View {
     var appName = "Music"
     /// Medium size: larger artwork, progress and controls under it across the full width.
     var large = false
-    /// The Mac's output volume. Medium: a bar under the song title. Small: a slim upright bar on the right.
+    /// The player's own volume. Medium: a bar under the song title. Small: a slim upright bar on the right.
     var volume = VolumeLevel(volume: 0.6, muted: false)
     var onSetVolume: (Double) -> Void = { _ in }
     var onToggleMute: () -> Void = {}
@@ -30,7 +30,7 @@ struct MusicView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         titles
                         Spacer(minLength: 6)
-                        VolumeBar(level: volume, vertical: false, onSet: onSetVolume, onToggleMute: onToggleMute)
+                        VolumeBar(level: volume, vertical: false, appName: appName, onSet: onSetVolume, onToggleMute: onToggleMute)
                     }
                     .frame(height: 76)
                 }
@@ -46,7 +46,7 @@ struct MusicView: View {
                     progress
                     controls
                 }
-                VolumeBar(level: volume, vertical: true, onSet: onSetVolume, onToggleMute: onToggleMute)
+                VolumeBar(level: volume, vertical: true, appName: appName, onSet: onSetVolume, onToggleMute: onToggleMute)
                     .frame(width: 16, height: 64)
             }
         }
@@ -161,11 +161,12 @@ struct ScrubBar: View {
     }
 }
 
-/// The Mac's output volume: drag or click the bar to set it (the sound changes as you drag),
+/// The volume of Apple Music or Spotify: drag or click the bar to set it (the sound changes as you drag),
 /// click the speaker to mute. Upright in the Small Music widget, across in the Medium one.
 struct VolumeBar: View {
     let level: VolumeLevel
     let vertical: Bool
+    let appName: String
     let onSet: (Double) -> Void
     let onToggleMute: () -> Void
 
@@ -187,7 +188,7 @@ struct VolumeBar: View {
         }
         .disabled(!level.settable)
         .opacity(level.settable ? 1 : 0.35)
-        .help(level.settable ? "Volume" : "This output can't change volume")
+        .help(level.settable ? "\(appName) volume" : "Open \(appName) to change its volume")
     }
 
     private var speaker: some View {

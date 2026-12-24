@@ -6,7 +6,7 @@ import NotchpadCore
 /// Debug-only helpers: `--editor <kind>` opens the editor at launch (use with `--demo` for screenshots),
 /// `--selftest-write` adds, changes and deletes one reminder and one event of its own, then quits.
 /// `--menu-dump <kinds|all>` logs each widget's right-click menu; `--menu-action kind/Item/Subitem` runs one item.
-/// `--selftest-volume` turns the real output volume down a little, mutes, unmutes, then puts it back as it was.
+/// `--selftest-volume` turns the player's volume down a little, mutes, unmutes, then puts it back as it was.
 extension AppModel {
     func openEditorForDebug(_ kind: String) {
         switch kind {
@@ -99,41 +99,44 @@ extension AppModel {
 }
 
 extension AppModel {
-    /// Round trip against the real output device through the same calls the volume bar uses.
-    /// Always quieter than before, never louder, and the original level and mute come back at the end.
+    /// Round trip against the real player through the same calls the volume bar uses.
+    /// Always quieter than before, never louder, and the original volume comes back at the end.
     func runVolumeSelfTest() async {
         var ok = true
         func check(_ name: String, _ pass: Bool) {
             ok = ok && pass
             DebugTools.log("selftest-volume: \(pass ? "ok  " : "FAIL") \(name)")
         }
-        func pause() async { try? await Task.sleep(nanoseconds: 300_000_000) }
-        systemVolume.start()
-        await pause()
-        let original = systemVolume.read()
-        DebugTools.log("selftest-volume: output volume \(Int((original.volume * 100).rounded()))%, muted \(original.muted), settable \(original.settable)")
-        check("listener reported the level", volume == original)
-        guard original.settable else {
-            DebugTools.log("selftest-volume: SKIP (this output has no volume)")
-            systemVolume.stop()
+        func pause() async { try? await Task.sleep(nanoseconds: 700_000_000) }
+        let player = musicController
+        func read() async -> Int? { await Task.detached { player.fetchVolume() }.value }
+        guard let original = await read() else {
+            DebugTools.log("selftest-volume: SKIP (\(musicSource.appName) is closed or may not be asked)")
             return
         }
-        let target = max(original.volume - 0.1, 0.05)
-        setVolume(target)
+        volume = VolumeLevel.unavailable.following(playerPercent: original)
+        let target = max(original - 10, 5)
+        for step in 0...10 { setVolume(Double(original + (target - original) * step / 10) / 100) }     // like dragging
         await pause()
-        let afterSet = systemVolume.read()
-        check("set to \(Int((target * 100).rounded()))%", abs(afterSet.volume - target) < 0.02 && !afterSet.muted)
+        let set = await read()
+        check("dragged to \(target), it is \(set ?? -1)", abs((set ?? -9) - target) <= 1)
         toggleMute()
         await pause()
-        check("mute", systemVolume.read().muted || systemVolume.read().volume < 0.005)
+        let muted = await read()
+        check("mute", muted == 0)
         toggleMute()
         await pause()
-        check("unmute", !systemVolume.read().muted && systemVolume.read().volume > 0.005)
-        systemVolume.set(original)
+        let back = await read()
+        check("unmute brings \(target) back", abs((back ?? -9) - target) <= 1)
+        player.setVolume(target - 3)     // changed in the player itself
         await pause()
-        let restored = systemVolume.read()
-        check("restored", abs(restored.volume - original.volume) < 0.02 && restored.muted == original.muted)
-        systemVolume.stop()
+        refreshVolume()
+        await pause()
+        check("the bar follows a change made in the player", abs(volume.playerPercent - (target - 3)) <= 1)
+        setVolume(Double(original) / 100)
+        await pause()
+        let restored = await read()
+        check("restored \(original)", abs((restored ?? -9) - original) <= 1)
         DebugTools.log("selftest-volume: \(ok ? "PASS" : "FAIL")")
     }
 }

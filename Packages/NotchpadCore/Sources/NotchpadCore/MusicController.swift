@@ -49,6 +49,15 @@ public final class MusicController: @unchecked Sendable {
         _ = tell("set player position to " + String(format: "%.1f", max(seconds, 0)))
     }
 
+    /// The player's own volume, 0…100. Both apps call it the same.
+    public func fetchVolume() -> Int? {
+        tell("get sound volume").map { Int($0.int32Value) }
+    }
+
+    public func setVolume(_ percent: Int) {
+        _ = tell("set sound volume to \(min(max(percent, 0), 100))")
+    }
+
     public func fetchPosition() -> TimeInterval? {
         tell("get player position")?.doubleValue
     }

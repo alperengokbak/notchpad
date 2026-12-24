@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0
+
+- **Volume bar.** The volume bar in the Music widget now changes the volume of Apple Music or Spotify, and the Mac's own volume stays where it is. You can turn the music down during a call and still hear the other person. If you change the volume in Music itself, the bar follows within two seconds. When the app is closed, the bar is grey.
+
 ## 1.10.2
 
 - **Quick note.** When you went back to an earlier line and typed, the cursor jumped to the end of the note after one letter and the rest of your typing landed there. It now stays where you're typing.
